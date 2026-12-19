@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5: first real run stopped on an adapter bug (F-018), fixed; waiting for a re-run on your WSL.**
+Status: **Phase 2 — M5: two real runs stopped before any model ran (F-018, F-019), both fixed; waiting for a re-run on your WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -312,4 +312,11 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   does not pass (it is a secret): sign in with `claude` → /login, not a token variable.
 - D-062 Considered and dropped: a zero-usage login probe via the SDK's `accountInfo()`. With an
   empty home and no network it still answered "Claude subscription", so it cannot prove a login.
+- F-019 Second real run (15:40), now with the real reason shown thanks to D-060: `API Error: 400
+  tools.4.custom.input_schema.type: Field required`. Claude Code sends the output schema as the
+  input schema of its hidden StructuredOutput tool, and the API needs `type: "object"` at the top.
+  The foreman's `questions | plan` union became a bare `oneOf`. Rejected before any model ran: $0.
+- D-063 `jsonSchema()` merges a union of objects into one object for the wire (discriminator →
+  enum, other fields optional; the zod union still validates the reply), and throws on any schema
+  it cannot make an object, so a bad schema fails the tests, not a run.
 

@@ -138,11 +138,45 @@ export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: Abort
   };
 }
 
-/** Claude Code rejects zod's default draft 2020-12 dialect (found by the startup probe):
- *  emit draft-07 and drop the $schema marker. */
-export function jsonSchema(schema: z.ZodType): Record<string, unknown> {
-  const { $schema: _, ...rest } = z.toJSONSchema(schema, { target: "draft-07" }) as Record<string, unknown>;
-  return rest;
+type Json = Record<string, unknown>;
+
+/** The JSON Schema sent with a call. Two API rules, both found by real calls:
+ *  - Claude Code rejects zod's default draft 2020-12 dialect (M2 startup probe): emit draft-07
+ *    and drop the $schema marker.
+ *  - The API needs `type: "object"` at the top of a tool's input schema (M5, first real run:
+ *    "tools.4.custom.input_schema.type: Field required"). A union of objects (the foreman's
+ *    questions | plan) is merged into one object: shared literal fields become an enum, the rest
+ *    optional. The zod schema still validates the reply strictly, so nothing gets looser. */
+export function jsonSchema(schema: z.ZodType): Json {
+  const { $schema: _, ...rest } = z.toJSONSchema(schema, { target: "draft-07" }) as Json;
+  const out = rest.type === "object" ? rest : mergeObjectUnion(rest);
+  if (out.type !== "object") throw new Error("output schema must be an object or a union of objects");
+  return out;
+}
+
+function mergeObjectUnion(s: Json): Json {
+  const variants = (s.oneOf ?? s.anyOf) as Json[] | undefined;
+  if (!variants?.length || variants.some((v) => v.type !== "object")) return s;
+  const props: Record<string, Json[]> = {};
+  for (const v of variants)
+    for (const [k, p] of Object.entries((v.properties ?? {}) as Record<string, Json>)) {
+      props[k] ??= [];
+      props[k].push(p);
+    }
+  const properties: Record<string, Json> = {};
+  for (const [k, ps] of Object.entries(props)) {
+    const consts = ps.map((p) => p.const);
+    properties[k] =
+      ps.length === variants.length && consts.every((c) => typeof c === "string")
+        ? { type: "string", enum: consts } // the discriminator
+        : ps.length === 1
+          ? (ps[0] as Json)
+          : { anyOf: ps };
+  }
+  const required = Object.keys(properties).filter((k) =>
+    variants.every((v) => ((v.required ?? []) as string[]).includes(k)),
+  );
+  return { type: "object", properties, required, additionalProperties: false };
 }
 
 function summarize(input: unknown): string {

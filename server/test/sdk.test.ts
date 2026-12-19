@@ -1,7 +1,8 @@
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
-import { buildOptions, SdkAgent } from "../src/agent/sdk.js";
-import { ForemanOutputSchema } from "../src/core/schemas.js";
+import { z } from "zod";
+import { buildOptions, jsonSchema, SdkAgent } from "../src/agent/sdk.js";
+import { ForemanOutputSchema, ReviewSchema } from "../src/core/schemas.js";
 import type { AgentRequest, Role } from "../src/core/types.js";
 
 const profile = {
@@ -88,6 +89,12 @@ describe("buildOptions", () => {
     expect(o.outputFormat?.type).toBe("json_schema");
     expect(JSON.stringify(o.outputFormat?.schema)).toContain("acceptanceCriteria");
     expect(o.outputFormat?.schema).not.toHaveProperty("$schema"); // CLI rejects draft 2020-12
+    // The API rejects a tool input schema without a top-level object type (M5's second real run).
+    expect(o.outputFormat?.schema).toMatchObject({
+      type: "object",
+      properties: { kind: { type: "string", enum: ["questions", "plan"] } },
+      required: ["kind"],
+    });
     expect(buildOptions(req("summarizer"), {}, new AbortController()).tools).toEqual([]);
   });
 
@@ -137,6 +144,15 @@ describe("buildOptions", () => {
     expect(await nobody.canUseTool?.("Bash", { command: "uv add x" }, sig)).toMatchObject({
       behavior: "deny",
     });
+  });
+});
+
+describe("jsonSchema", () => {
+  it("every schema a role sends is an object at the top", () => {
+    for (const s of [ForemanOutputSchema, ReviewSchema]) expect(jsonSchema(s).type).toBe("object");
+  });
+  it("refuses a schema that cannot be made an object, before any call", () => {
+    expect(() => jsonSchema(z.union([z.string(), z.number()]))).toThrow(/must be an object/);
   });
 });
 
