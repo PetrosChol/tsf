@@ -201,6 +201,22 @@ function mergeObjectUnion(s: Json): Json {
   return { type: "object", properties, required, additionalProperties: false };
 }
 
+/** The last 20 lines (at most 2,000 characters) of a tool result, text blocks only. */
+export function resultTail(content: unknown): string {
+  const text =
+    typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content
+            .map((b) =>
+              b && typeof b === "object" && "text" in b ? String((b as { text: unknown }).text) : "",
+            )
+            .join("\n")
+        : "";
+  const tail = text.trimEnd().split("\n").slice(-20).join("\n");
+  return tail.length > 2000 ? `…${tail.slice(-2000)}` : tail;
+}
+
 function summarize(input: unknown): string {
   const s = JSON.stringify(input ?? {});
   return s.length > 300 ? `${s.slice(0, 300)}…` : s;
@@ -241,6 +257,7 @@ export class SdkAgent implements Agent {
     let sessionId: string | undefined;
     let lastText = "";
     let apiError: string | undefined; // the CLI's error kind, e.g. authentication_failed
+    const bashCalls = new Map<string, string>(); // tool_use id → command
     const usesBash = ROLE_TOOLS[req.role].includes("Bash");
     const envDir = usesBash ? mkdtempSync(join(tmpdir(), "tsf-env-")) : undefined;
     const envFile = envDir ? join(envDir, "env.sh") : undefined;
@@ -273,8 +290,28 @@ export class SdkAgent implements Agent {
             if (m.error === "rate_limit") limited = true;
             for (const block of m.message.content) {
               if (block.type === "text") lastText = block.text;
-              else if (block.type === "tool_use")
+              else if (block.type === "tool_use") {
                 req.onEvent?.("tool", { tool: block.name, input: summarize(block.input) });
+                if (block.name === "Bash")
+                  bashCalls.set(block.id, String((block.input as { command?: unknown }).command ?? ""));
+              }
+            }
+            break;
+          }
+          case "user": {
+            // P-008: what each Bash command returned, so a failure like M5's `uv` exit 127 is in
+            // the trace and not only in the agent's own words.
+            const content = m.message.content;
+            if (typeof content === "string") break;
+            for (const block of content) {
+              if (block.type !== "tool_result" || !bashCalls.has(block.tool_use_id)) continue;
+              req.onEvent?.("tool_result", {
+                tool: "Bash",
+                command: bashCalls.get(block.tool_use_id),
+                failed: block.is_error === true,
+                tail: resultTail(block.content),
+              });
+              bashCalls.delete(block.tool_use_id);
             }
             break;
           }

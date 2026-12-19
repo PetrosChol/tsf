@@ -174,12 +174,25 @@ export function renderReport(run: Run, events: TraceEvent[], opts: { forSummariz
     : "no protected file changed";
   L.push(`- integrity (.factory/, .claude/ in repo and worktree): ${integrity}`);
   for (const w of warnings) L.push(`- warning: ${w.message}`);
-  for (const f of fallbacks) L.push(`- model fallback: ${f.from} → ${f.to} (usage limit)`);
+  for (const f of fallbacks) L.push(`- model fallback: ${f.from} → ${f.to} (${f.reason ?? "usage limit"})`);
   const denied = events.filter((e) => e.kind === "guard" && e.decision === "deny");
   if (denied.length) {
     L.push(`- guard refused ${denied.length} tool call(s):`);
     for (const d of denied.slice(0, 10))
       L.push(`  - ${d.role} ${d.tool} ${d.input ?? ""} — ${d.reason ?? ""}`);
+  }
+  const ran = events.filter((e) => e.kind === "tool_result");
+  if (ran.length) {
+    const failed = ran.filter((e) => e.failed);
+    L.push(`- agents ran ${ran.length} Bash command(s), ${failed.length} failed${failed.length ? ":" : ""}`);
+    for (const f of failed.slice(0, 10)) {
+      const last =
+        String(f.tail ?? "")
+          .split("\n")
+          .filter(Boolean)
+          .at(-1) ?? "";
+      L.push(`  - ${f.role} \`${f.command}\` → ${last.slice(0, 160)}`);
+    }
   }
   for (const p of events.filter((e) => e.kind === "permission")) {
     const verdict = p.allowed ? "**allowed**" : "denied";

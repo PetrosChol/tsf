@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5 proven: real run committed with a repair of the hidden check ($0.44 est.). Self-check in docs/evidence/m5/SELF-CHECK.md. Proposals P-006–P-008 await your decision.**
+Status: **Phase 2 — M5 proven ($0.44 est.); P-006–P-008 applied with the M5 fixes. Waiting for your verification run on WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -339,7 +339,7 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - F-025 `commit.txt` in the evidence carries your git author email (the collector shortens only
   `$HOME`). Your repo, your push; noted so it is a choice, not an accident.
 
-## Proposals from the first real run (pending your decision)
+## Proposals from the first real run (accepted by you 2026-12-19: "Apply all and re-run")
 
 - P-006 Builder and repairer prompts list the exact Bash commands they may run (from the
   profile's `tools.bash`), so no turns are spent guessing. Does not reveal the checks.
@@ -347,5 +347,16 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   made to satisfy a check is in scope. The builder still is not told the checks, so the hidden
   `changelog` proof stays hidden.
 - P-008 The trace records a short result for each Bash call (exit code and last 20 lines), so
-  failures like F-020 show up in the trace, not only in an agent's own words.
+  failures like F-020 show up in the trace, not only in an agent's own words.- D-067 P-006 applied: builder and repairer prompts get "Commands you can run" (the profile's
+  allow and ask lists, and the one-plain-command rule). The checks stay out of their prompts; a
+  test asserts the builder's prompt never mentions the changelog check.
+- D-068 P-007 applied: the reviewer prompt gets "Checks already passed" (names, commands, check
+  run number) and is told that a change needed only to satisfy a check is in scope.
+- D-069 P-008 applied: each Bash result is traced as `tool_result` (command, failed, last 20
+  lines). The report's Guardrails says "agents ran N Bash command(s), M failed" and lists the
+  failures; the console feed shows a failed command as a warning.
+- D-070 What the verification run must show: builder and repairer `agent_init` without any
+  `mcp__` tool (D-065); `uv run --frozen …` results not failed (D-064); few or no guard refusals
+  (D-067); no "scope creep" note on CHANGELOG.md (D-068); `tool_result` events (D-069); and the
+  hidden changelog check still failing once, then repaired (the proof stays valid).
 

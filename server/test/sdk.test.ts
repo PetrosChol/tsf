@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildOptions, envPreamble, jsonSchema, SdkAgent } from "../src/agent/sdk.js";
+import { buildOptions, envPreamble, jsonSchema, resultTail, SdkAgent } from "../src/agent/sdk.js";
 import { scrubbedEnv } from "../src/core/env.js";
 import { ForemanOutputSchema, ReviewSchema } from "../src/core/schemas.js";
 import type { AgentRequest, Role } from "../src/core/types.js";
@@ -177,6 +177,56 @@ describe("M5 findings: connectors and the agents' PATH", () => {
     expect(existsSync(seen.file ?? "")).toBe(false); // removed after the call
     await new SdkAgent({ query }).call(req("reviewer"));
     expect(seen.file).toBeUndefined();
+  });
+});
+
+describe("Bash results in the trace (P-008)", () => {
+  it("each Bash result is traced with its command, failure flag and tail; other tools are not", async () => {
+    const events: { kind: string; data: Record<string, unknown> }[] = [];
+    const msgs = [
+      {
+        type: "assistant",
+        message: {
+          content: [
+            { type: "tool_use", id: "t1", name: "Bash", input: { command: "uv run --frozen pytest -q" } },
+            { type: "tool_use", id: "t2", name: "Read", input: { file_path: "a.py" } },
+          ],
+        },
+        session_id: "s",
+      },
+      {
+        type: "user",
+        message: {
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: "t1",
+              is_error: true,
+              content: [{ type: "text", text: "line 1\nbash: uv: command not found\nExit code 127" }],
+            },
+            { type: "tool_result", tool_use_id: "t2", content: "file text" },
+          ],
+        },
+        session_id: "s",
+      },
+      result(),
+    ] as unknown as SDKMessage[];
+    await new SdkAgent({ query: stub(msgs) }).call(
+      req("builder", { onEvent: (kind, data) => events.push({ kind, data }) }),
+    );
+    const results = events.filter((e) => e.kind === "tool_result");
+    expect(results).toHaveLength(1);
+    expect(results[0]?.data).toMatchObject({
+      tool: "Bash",
+      command: "uv run --frozen pytest -q",
+      failed: true,
+      tail: "line 1\nbash: uv: command not found\nExit code 127",
+    });
+  });
+  it("a long result keeps only its last 20 lines", () => {
+    const text = Array.from({ length: 50 }, (_, i) => `l${i}`).join("\n");
+    expect(resultTail(text).split("\n")).toHaveLength(20);
+    expect(resultTail(text).endsWith("l49")).toBe(true);
   });
 });
 

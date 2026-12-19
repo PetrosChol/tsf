@@ -142,3 +142,23 @@ describe("diff parser", () => {
     ]);
   });
 });
+
+describe("agent command results (P-008)", () => {
+  it("a failed Bash result becomes a warning; a passing one stays in the trace only", () => {
+    const at = "2026-12-19T14:43:20.000Z";
+    const items = buildFeed([
+      {
+        ts: at,
+        kind: "tool_result",
+        role: "repairer",
+        command: "uv run --frozen pytest -q",
+        failed: true,
+        tail: "x\nExit code 127",
+      },
+      { ts: at, kind: "tool_result", role: "builder", command: "ls", failed: false, tail: "src" },
+    ] as unknown as TraceEvent[]);
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ kind: "system", tone: "warn", title: "repairer's command failed" });
+    expect(JSON.stringify(items[0])).toContain("Exit code 127");
+  });
+});

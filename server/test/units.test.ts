@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { runCheck } from "../src/checks/checks.js";
 import { scrubbedEnv } from "../src/core/env.js";
+import type { Run, TraceEvent } from "../src/core/types.js";
 import { checkDiff } from "../src/guard/diffguard.js";
+import { renderReport } from "../src/trace/report.js";
 
 describe("scrubbedEnv", () => {
   it("keeps the basics and drops secrets and tsf internals", () => {
@@ -102,5 +105,38 @@ describe("profile checkEnv", () => {
     expect(ProfileSchema.safeParse({ ...baseProfile(), checkEnv: { GITHUB_TOKEN: "x" } }).success).toBe(
       false,
     );
+  });
+});
+
+describe("report from the real M5 record", () => {
+  it("renders the committed real run, plus failed agent commands when the trace has them (P-008)", () => {
+    const dir = new URL(
+      "../../docs/evidence/m5/20261219-154221-the-summary-command-should-accept-3f02/",
+      import.meta.url,
+    );
+    const run = JSON.parse(readFileSync(new URL("run.json", dir), "utf8")) as Run;
+    const events = readFileSync(new URL("events.jsonl", dir), "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => JSON.parse(l) as TraceEvent);
+    const before = renderReport(run, events);
+    expect(before).toContain("Committed on the run branch");
+    expect(before).toContain("| 1 | ✓ | ✗ exit 1 | ✗ exit 1 | fail |");
+    expect(before).not.toContain("agents ran");
+    const ts = "2026-12-19T14:43:30.000Z";
+    const md = renderReport(run, [
+      ...events,
+      {
+        ts,
+        kind: "tool_result",
+        role: "repairer",
+        command: "uv run --frozen ruff check .",
+        failed: true,
+        tail: "bash: uv: command not found",
+      },
+      { ts, kind: "tool_result", role: "repairer", command: "ls", failed: false, tail: "src" },
+    ] as TraceEvent[]);
+    expect(md).toContain("- agents ran 2 Bash command(s), 1 failed:");
+    expect(md).toContain("  - repairer `uv run --frozen ruff check .` → bash: uv: command not found");
   });
 });

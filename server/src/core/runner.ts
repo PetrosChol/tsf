@@ -333,7 +333,7 @@ export class Runner {
     }
     run.setupDone = true;
     const plan = must(ctx.run.plan, "plan");
-    const r = await this.callAgent(ctx, "builder", P.builderPrompt(ctx.run, plan));
+    const r = await this.callAgent(ctx, "builder", P.builderPrompt(ctx.run, plan, ctx.profile.tools));
     if (!r) return;
     ctx.trace.event("built", { note: r.text.slice(0, 2000) });
     this.transition(ctx, "checking");
@@ -384,7 +384,15 @@ export class Runner {
     const attempt = run.repairAttempts + 1;
     const failure = must(run.lastFailure, "lastFailure");
     const diff = await diffAgainstBase(run.worktree, run.baseSha);
-    const prompt = P.repairerPrompt(run, must(run.plan, "plan"), failure, diff.stat, attempt, max);
+    const prompt = P.repairerPrompt(
+      run,
+      must(run.plan, "plan"),
+      failure,
+      diff.stat,
+      attempt,
+      max,
+      profile.tools,
+    );
     const r = await this.callAgent(ctx, "repairer", prompt);
     if (!r) return;
     run.repairAttempts = attempt;
@@ -402,7 +410,12 @@ export class Runner {
     const { run } = ctx;
     const plan = must(run.plan, "plan");
     const diff = await diffAgainstBase(run.worktree, run.baseSha);
-    const r = await this.callAgent(ctx, "reviewer", P.reviewerPrompt(run, plan, diff.patch), ReviewSchema);
+    const r = await this.callAgent(
+      ctx,
+      "reviewer",
+      P.reviewerPrompt(run, plan, diff.patch, ctx.profile.checks, run.checkAttempts),
+      ReviewSchema,
+    );
     if (!r) return;
     const review = r.data;
     const blocking = review.findings.filter(

@@ -131,6 +131,16 @@ export function buildFeed(events: TraceEvent[]): FeedItem[] {
             text: `${str(e.input)} — ${str(e.reason)}`,
           });
         break;
+      case "tool_result":
+        if (e.failed === true)
+          out.push({
+            kind: "system",
+            at,
+            tone: "warn",
+            title: `${str(e.role)}'s command failed`,
+            text: `\`${str(e.command)}\` — ${str(e.tail).split("\n").filter(Boolean).at(-1) ?? ""}`,
+          });
+        break;
       case "permission":
         out.push({
           kind: "permission",
