@@ -3,18 +3,21 @@
   "private": true,
   "type": "module",
   "workspaces": [
-    "server"
+    "server",
+    "web"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "npm run -w server test",
-    "typecheck": "npm run -w server typecheck",
+    "test": "npm run -ws test",
+    "typecheck": "npm run -ws typecheck",
     "lint": "biome check .",
     "check": "npm run lint && npm run typecheck && npm run test",
     "demo": "npm run -w server demo --",
-    "tsf": "npm run -s -w server tsf --"
+    "tsf": "npm run -s -w server tsf --",
+    "build": "npm run -w web build",
+    "e2e": "npm run -w web e2e"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11"

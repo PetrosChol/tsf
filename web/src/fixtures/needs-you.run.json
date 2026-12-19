@@ -1,0 +1,117 @@
+{
+  "id": "20261219-124813-the-summary-command-should-accept-feed",
+  "task": "The summary command should accept --month 2026-11 and only total that month.",
+  "repo": "/tmp/claude-0/s/318327079388/scratchpad/m3/expense-cli",
+  "profile": {
+    "name": "python-feature",
+    "version": 1
+  },
+  "baseSha": "4c8b4942af53f04f76edbe52fd6518c233e804a6",
+  "branch": "tsf/20261219-124813-the-summary-command-should-accept-feed",
+  "worktree": "/tmp/claude-0/s/318327079388/scratchpad/m3/home/worktrees/expense-cli-88a482d6/20261219-124813-the-summary-command-should-accept-feed",
+  "createdAt": "2026-12-19T12:48:13.135Z",
+  "updatedAt": "2026-12-19T12:48:20.841Z",
+  "state": "committed",
+  "conversation": [
+    {
+      "from": "you",
+      "text": "The summary command should accept --month 2026-11 and only total that month.",
+      "at": "2026-12-19T12:48:13.135Z"
+    },
+    {
+      "from": "foreman",
+      "text": "- Should an invalid month exit with code 2?\n- Should --month combine with --category?",
+      "at": "2026-12-19T12:48:14.062Z"
+    },
+    {
+      "from": "you",
+      "text": "Yes, exit 2. Yes, combine.",
+      "at": "2026-12-19T12:48:14.249Z"
+    },
+    {
+      "from": "foreman",
+      "text": "Plan proposed: Add --month filter to expense summary",
+      "at": "2026-12-19T12:48:15.153Z"
+    }
+  ],
+  "questionRounds": 1,
+  "checkAttempts": 2,
+  "repairAttempts": 1,
+  "sessions": {
+    "foreman": "fake-foreman-20261219-124813-the-summary-command-should-accept-feed",
+    "builder": "fake-builder-20261219-124813-the-summary-command-should-accept-feed",
+    "repairer": "fake-repairer-20261219-124813-the-summary-command-should-accept-feed",
+    "reviewer": "fake-reviewer-20261219-124813-the-summary-command-should-accept-feed",
+    "summarizer": "fake-summarizer-20261219-124813-the-summary-command-should-accept-feed"
+  },
+  "usage": {
+    "totalUsd": 0.33199999999999996,
+    "byRole": {
+      "foreman": 0.12,
+      "builder": 0.12,
+      "repairer": 0.05,
+      "reviewer": 0.04,
+      "summarizer": 0.002
+    },
+    "byModel": {
+      "opus": {
+        "inputTokens": 2400,
+        "outputTokens": 600,
+        "cacheReadInputTokens": 8400,
+        "cacheCreationInputTokens": 600,
+        "costUsd": 0.12
+      },
+      "sonnet": {
+        "inputTokens": 4200,
+        "outputTokens": 1050,
+        "cacheReadInputTokens": 14700,
+        "cacheCreationInputTokens": 1050,
+        "costUsd": 0.21
+      },
+      "haiku": {
+        "inputTokens": 40,
+        "outputTokens": 10,
+        "cacheReadInputTokens": 140,
+        "cacheCreationInputTokens": 10,
+        "costUsd": 0.002
+      }
+    },
+    "fake": true
+  },
+  "plan": {
+    "title": "Add --month filter to expense summary",
+    "summary": "summary accepts --month YYYY-MM, combines with --category; invalid months are usage errors.",
+    "acceptanceCriteria": [
+      "`summary FILE --month YYYY-MM` totals only that month",
+      "`--month` combines with `--category`",
+      "an invalid month exits with code 2 and a message on stderr",
+      "tests cover all three; pytest and ruff pass"
+    ],
+    "filesLikelyTouched": ["src/expense/cli.py", "tests/test_month.py"],
+    "outOfScope": ["date ranges", "other output formats"]
+  },
+  "planApproval": {
+    "actor": "you",
+    "via": "tsf console",
+    "at": "2026-12-19T12:48:15.336Z"
+  },
+  "setupDone": true,
+  "lastFailure": {
+    "source": "checks",
+    "summary": "1 of 2 checks failed: tests",
+    "detail": "### tests — `uv run --frozen pytest -q` → exit 1\nwarning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.\n..F..                                                                    [100%]\n=================================== FAILURES ===================================\n__________________________ test_invalid_month_exits_2 __________________________\n\nexpenses = PosixPath('/tmp/pytest-of-root/pytest-31/test_invalid_month_exits_20/expenses.csv')\ncapsys = <_pytest.capture.CaptureFixture object at 0x7fa153867110>\n\n    def test_invalid_month_exits_2(expenses, capsys):\n>       assert main([\"summary\", str(expenses), \"--month\", \"2026-13\"]) == 2\nE       AssertionError: assert 1 == 2\nE        +  where 1 = main(['summary', '/tmp/pytest-of-root/pytest-31/test_invalid_month_exits_20/expenses.csv', '--month', '2026-13'])\n\ntests/test_month.py:15: AssertionError\n----------------------------- Captured stderr call -----------------------------\nerror: invalid month '2026-13', expected YYYY-MM\n=========================== short test summary info ============================\nFAILED tests/test_month.py::test_invalid_month_exits_2 - AssertionError: asse...\n1 failed, 4 passed in 0.03s\n"
+  },
+  "review": {
+    "verdict": "pass",
+    "findings": []
+  },
+  "diffHash": "76853e04004e3add1bf17bd19c4ae666822411282dc5fb2024ae2308fb84a003",
+  "narrative": "Scripted summary: --month was added; the first check run caught a wrong exit code, one repair fixed it.",
+  "landApproval": {
+    "actor": "you",
+    "via": "tsf console",
+    "diffHash": "76853e04004e3add1bf17bd19c4ae666822411282dc5fb2024ae2308fb84a003",
+    "at": "2026-12-19T12:48:20.734Z"
+  },
+  "commitSha": "9cb964426324ac7ca16449771665e1856d28efec"
+}

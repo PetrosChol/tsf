@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M3 (backend API) done; checkpoint awaiting review. Next: M4 console UI. First real run moved to M5 (D-040).**
+Status: **Phase 2 — M4 (console UI) done; checkpoint awaiting review. Next: M5 proof — the first real run, on your WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -252,3 +252,31 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - D-049 The report now lists guard refusals and every tool approval you answered.
 - F-014 A Runner method named `then` made the class "thenable" and broke every `await` of it
   (TS1320); renamed. Noted because it fails silently in plain JS.
+
+## M4 — console UI (2026-12-19)
+
+- D-050 `web/`: Vite 8.4.4 + React 19.3.1, plain CSS with the mockup's tokens, no UI library,
+  no router (screens are state; the URL fragment carries only the token). ~2,200 lines of
+  TS/TSX + ~1,000 of CSS (formatted one property per line). Larger than hoped; most is markup.
+  Served by `tsf serve` from `web/dist` (`npm run build`); `npm run -w web dev` proxies /api.
+- D-051 Screens: run (conversation · trace · report · diff tabs), run history, profile & prompts
+  (read-only), guardrails (as enforced), improvements (empty until M6). Right column: Needs you
+  (tool approvals + gate hints), usage vs cap (+ plan-window utilization when reported), changes.
+- D-052 Token handling in the browser: read from `#token=…`, kept in this tab's sessionStorage,
+  wiped from the address bar on load; the SSE stream uses fetch so the token stays in a header.
+- D-053 Server adds `X-Frame-Options: DENY`, a strict CSP, `no-referrer`, `nosniff`: a page that
+  approves commits must not be framable (clickjacking) or load foreign code.
+- D-054 Starting a run in the console needs the cap checkbox; the server also requires the cap
+  (D-044), so the UI cannot skip it.
+- D-055 The feed, phase strip, status labels and diff parsing are pure functions over the trace,
+  unit-tested against a real recorded trace (`web/src/fixtures/`). Agent text is rendered as
+  React text (inline code only), never as HTML.
+- D-056 E2E: `npm run build && npm run e2e` drives a full `--fake needs-you` run in Chromium via
+  Playwright 1.63.0 (pinned to the browser in this image): budget confirm → answer → approve plan
+  → deny a `uv add` with a reason → failing check → repair → approve commit; checks headers,
+  token handling, the commit trailer, that main is untouched, and no browser errors.
+- F-015 `@hono/node-server` resolved a second Hono (4.x, from the MCP SDK) while we pinned 5.0.3:
+  two copies, type clash. Now Hono 4.13.27 everywhere (one copy). Supersedes D-041's version.
+- F-016 This Chromium returns a Promise from `scrollIntoView()`; an expression-bodied
+  `useEffect(() => el.scrollIntoView())` handed it to React as a "cleanup" and crashed the page.
+  Effects now always use block bodies. Found only by the browser e2e — unit tests could not.

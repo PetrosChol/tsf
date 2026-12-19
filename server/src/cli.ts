@@ -16,6 +16,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { serve } from "@hono/node-server";
 import { type Approver, SdkAgent } from "./agent/sdk.js";
@@ -47,6 +48,7 @@ const ask = async (q: string) => {
   return (await rl.question(c(33, q))).trim();
 };
 const you = { actor: "you", via: "tsf cli" };
+const WEB_DIST = fileURLToPath(new URL("../../web/dist", import.meta.url));
 // npm -w runs us inside server/; resolve paths against where you typed the command.
 const abs = (p: string) => resolve(process.env.INIT_CWD ?? process.cwd(), p);
 if (opt.repo) opt.repo = abs(opt.repo);
@@ -277,17 +279,20 @@ async function main() {
         if (m.type === "event") printEvent(m.runId, m.event);
       });
       const token = randomBytes(24).toString("base64url");
-      const server = serve({ fetch: createApp({ hub, token }).fetch, hostname: "127.0.0.1", port }, () => {
-        console.log(
-          c(1, `\ntsf ${fake ? `(FAKE agent: ${fake} — zero usage)` : "(real agents: your subscription)"}`),
-        );
-        console.log(`repo:    ${hub.repo}`);
-        console.log(`console: ${c(36, `http://127.0.0.1:${port}/#token=${token}`)}`);
-        console.log(
-          c(90, `api:     curl -s -H "Authorization: Bearer ${token}" http://127.0.0.1:${port}/api/state`),
-        );
-        console.log(c(90, "the token is new each launch and is never written to disk · Ctrl-C to stop"));
-      });
+      const server = serve(
+        { fetch: createApp({ hub, token, webDir: WEB_DIST }).fetch, hostname: "127.0.0.1", port },
+        () => {
+          console.log(
+            c(1, `\ntsf ${fake ? `(FAKE agent: ${fake} — zero usage)` : "(real agents: your subscription)"}`),
+          );
+          console.log(`repo:    ${hub.repo}`);
+          console.log(`console: ${c(36, `http://127.0.0.1:${port}/#token=${token}`)}`);
+          console.log(
+            c(90, `api:     curl -s -H "Authorization: Bearer ${token}" http://127.0.0.1:${port}/api/state`),
+          );
+          console.log(c(90, "the token is new each launch and is never written to disk · Ctrl-C to stop"));
+        },
+      );
       let stopping = false;
       process.on("SIGINT", async () => {
         if (stopping) process.exit(130);

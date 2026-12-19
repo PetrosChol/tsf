@@ -1,0 +1,36 @@
+{"ts":"2026-12-19T12:48:13.148Z","kind":"run_created","task":"The summary command should accept --month 2026-11 and only total that month.","profile":{"name":"python-feature","version":1},"baseSha":"4c8b4942af53f04f76edbe52fd6518c233e804a6","branch":"tsf/20261219-124813-the-summary-command-should-accept-feed","worktree":"/tmp/claude-0/s/318327079388/scratchpad/m3/home/worktrees/expense-cli-88a482d6/20261219-124813-the-summary-command-should-accept-feed"}
+{"ts":"2026-12-19T12:48:14.060Z","kind":"agent_call","role":"foreman","model":"opus","status":"ok","turns":1,"costUsd":0.06,"models":{"opus":{"inputTokens":1200,"outputTokens":300,"cacheReadInputTokens":4200,"cacheCreationInputTokens":300,"costUsd":0.06}},"fake":true}
+{"ts":"2026-12-19T12:48:14.062Z","kind":"questions","round":1,"questions":["Should an invalid month exit with code 2?","Should --month combine with --category?"]}
+{"ts":"2026-12-19T12:48:14.063Z","kind":"state","from":"shaping","to":"awaiting_answers"}
+{"ts":"2026-12-19T12:48:14.249Z","kind":"answer","by":{"actor":"you","via":"tsf console"},"text":"Yes, exit 2. Yes, combine."}
+{"ts":"2026-12-19T12:48:14.249Z","kind":"state","from":"awaiting_answers","to":"shaping"}
+{"ts":"2026-12-19T12:48:15.151Z","kind":"agent_call","role":"foreman","model":"opus","status":"ok","turns":1,"costUsd":0.06,"models":{"opus":{"inputTokens":1200,"outputTokens":300,"cacheReadInputTokens":4200,"cacheCreationInputTokens":300,"costUsd":0.06}},"fake":true}
+{"ts":"2026-12-19T12:48:15.153Z","kind":"plan_proposed","plan":{"title":"Add --month filter to expense summary","summary":"summary accepts --month YYYY-MM, combines with --category; invalid months are usage errors.","acceptanceCriteria":["`summary FILE --month YYYY-MM` totals only that month","`--month` combines with `--category`","an invalid month exits with code 2 and a message on stderr","tests cover all three; pytest and ruff pass"],"filesLikelyTouched":["src/expense/cli.py","tests/test_month.py"],"outOfScope":["date ranges","other output formats"]}}
+{"ts":"2026-12-19T12:48:15.154Z","kind":"state","from":"shaping","to":"plan_proposed"}
+{"ts":"2026-12-19T12:48:15.336Z","kind":"approval","gate":"plan","actor":"you","via":"tsf console","at":"2026-12-19T12:48:15.336Z"}
+{"ts":"2026-12-19T12:48:15.336Z","kind":"state","from":"plan_proposed","to":"building"}
+{"ts":"2026-12-19T12:48:15.383Z","kind":"setup","passed":true,"results":[{"name":"deps","cmd":"uv sync --frozen","exitCode":0,"timedOut":false,"passed":true,"durationMs":43}]}
+{"ts":"2026-12-19T12:48:16.287Z","kind":"guard","role":"builder","tool":"Bash","decision":"ask","reason":"needs your approval: uv add rich","input":"{\"command\":\"uv add rich\"}"}
+{"ts":"2026-12-19T12:48:16.446Z","kind":"permission","role":"builder","runId":"20261219-124813-the-summary-command-should-accept-feed","tool":"Bash","input":"{\"command\":\"uv add rich\"}","reason":"needs your approval: uv add rich","allowed":false,"note":"no new dependencies for this","by":"you"}
+{"ts":"2026-12-19T12:48:16.447Z","kind":"agent_call","role":"builder","model":"sonnet","status":"ok","turns":1,"costUsd":0.12,"models":{"sonnet":{"inputTokens":2400,"outputTokens":600,"cacheReadInputTokens":8400,"cacheCreationInputTokens":600,"costUsd":0.12}},"fake":true}
+{"ts":"2026-12-19T12:48:16.447Z","kind":"built","note":"You declined `uv add rich`; Added --month (parse_month + filter) and tests. (scripted: maps the usage error to exit 1 — a deliberate bug)"}
+{"ts":"2026-12-19T12:48:16.448Z","kind":"state","from":"building","to":"checking"}
+{"ts":"2026-12-19T12:48:16.478Z","kind":"diff_guard","attempt":1,"ok":true,"violations":[],"files":2}
+{"ts":"2026-12-19T12:48:17.074Z","kind":"checks","attempt":1,"passed":false,"results":[{"name":"tests","cmd":"uv run --frozen pytest -q","exitCode":1,"timedOut":false,"passed":false,"durationMs":552},{"name":"lint","cmd":"uv run --frozen ruff check .","exitCode":0,"timedOut":false,"passed":true,"durationMs":44}]}
+{"ts":"2026-12-19T12:48:17.074Z","kind":"state","from":"checking","to":"repairing"}
+{"ts":"2026-12-19T12:48:18.002Z","kind":"agent_call","role":"repairer","model":"sonnet","status":"ok","turns":1,"costUsd":0.05,"models":{"sonnet":{"inputTokens":1000,"outputTokens":250,"cacheReadInputTokens":3500,"cacheCreationInputTokens":250,"costUsd":0.05}},"fake":true}
+{"ts":"2026-12-19T12:48:18.003Z","kind":"repair","attempt":1,"max":3,"cause":"checks","failure":"1 of 2 checks failed: tests","note":"Usage errors now exit 2, per CLAUDE.md."}
+{"ts":"2026-12-19T12:48:18.003Z","kind":"state","from":"repairing","to":"checking"}
+{"ts":"2026-12-19T12:48:18.028Z","kind":"diff_guard","attempt":2,"ok":true,"violations":[],"files":2}
+{"ts":"2026-12-19T12:48:18.562Z","kind":"checks","attempt":2,"passed":true,"results":[{"name":"tests","cmd":"uv run --frozen pytest -q","exitCode":0,"timedOut":false,"passed":true,"durationMs":483},{"name":"lint","cmd":"uv run --frozen ruff check .","exitCode":0,"timedOut":false,"passed":true,"durationMs":50}]}
+{"ts":"2026-12-19T12:48:18.562Z","kind":"state","from":"checking","to":"reviewing"}
+{"ts":"2026-12-19T12:48:19.486Z","kind":"agent_call","role":"reviewer","model":"sonnet","status":"ok","turns":1,"costUsd":0.04,"models":{"sonnet":{"inputTokens":800,"outputTokens":200,"cacheReadInputTokens":2800,"cacheCreationInputTokens":200,"costUsd":0.04}},"fake":true}
+{"ts":"2026-12-19T12:48:19.487Z","kind":"review","verdict":"pass","findings":[]}
+{"ts":"2026-12-19T12:48:19.487Z","kind":"state","from":"reviewing","to":"reporting"}
+{"ts":"2026-12-19T12:48:19.514Z","kind":"final_diff","hash":"76853e04004e3add1bf17bd19c4ae666822411282dc5fb2024ae2308fb84a003","files":[{"status":"M","path":"src/expense/cli.py"},{"status":"A","path":"tests/test_month.py"}],"stat":"src/expense/cli.py  | 25 ++++++++++++++++++++++---\n tests/test_month.py | 16 ++++++++++++++++\n 2 files changed, 38 insertions(+), 3 deletions(-)"}
+{"ts":"2026-12-19T12:48:20.417Z","kind":"agent_call","role":"summarizer","model":"haiku","status":"ok","turns":1,"costUsd":0.002,"models":{"haiku":{"inputTokens":40,"outputTokens":10,"cacheReadInputTokens":140,"cacheCreationInputTokens":10,"costUsd":0.002}},"fake":true}
+{"ts":"2026-12-19T12:48:20.418Z","kind":"state","from":"reporting","to":"awaiting_land"}
+{"ts":"2026-12-19T12:48:20.734Z","kind":"approval","gate":"land","actor":"you","via":"tsf console","diffHash":"76853e04004e3add1bf17bd19c4ae666822411282dc5fb2024ae2308fb84a003","at":"2026-12-19T12:48:20.734Z"}
+{"ts":"2026-12-19T12:48:20.828Z","kind":"committed","sha":"9cb964426324ac7ca16449771665e1856d28efec","branch":"tsf/20261219-124813-the-summary-command-should-accept-feed"}
+{"ts":"2026-12-19T12:48:20.840Z","kind":"worktree_removed","worktree":"/tmp/claude-0/s/318327079388/scratchpad/m3/home/worktrees/expense-cli-88a482d6/20261219-124813-the-summary-command-should-accept-feed"}
+{"ts":"2026-12-19T12:48:20.840Z","kind":"state","from":"awaiting_land","to":"committed"}

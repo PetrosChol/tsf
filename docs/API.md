@@ -23,6 +23,8 @@ zero usage, real state machine, checks, guards and git. The repo must be a copy 
 | `GET /api/runs/:id/report` | `report.md` (text) |
 | `GET /api/runs/:id/diff` | `final.diff` (text): what the land gate commits |
 | `GET /api/runs/:id/checks/:n` | check results of attempt n, with output tails |
+| `GET /api/profile` | the full profile, role prompts (repo or built-in default) and lessons; read-only |
+| `GET /api/guardrails` | protected paths, secret patterns, tools per role, Bash allow/ask, sandbox, native settings |
 
 ## Commands
 
@@ -55,5 +57,7 @@ starts over from it. After that:
 | `working` | `{runId}`: the run now working, or `null` |
 | `error` | `{runId, message}` |
 | `ping` | keep-alive every 15 s |
+
+`GET /` serves the built console (`web/dist`) with `X-Frame-Options: DENY` and a strict CSP.
 
 A full run driven with nothing but curl: [`docs/evidence/m3/drive.sh`](evidence/m3/drive.sh).

@@ -3,11 +3,15 @@
 // running in the background, and the one-working-run-at-a-time rule (shared usage limits).
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Approver, PermissionAsk } from "../agent/sdk.js";
-import { loadProfile } from "../core/profile.js";
+import { type Approver, factorySettings, type PermissionAsk } from "../agent/sdk.js";
+import { FACTORY_DIR, loadProfile } from "../core/profile.js";
+import { lessons, template } from "../core/prompts.js";
 import { Runner } from "../core/runner.js";
+import type { Profile } from "../core/schemas.js";
 import { listRuns, runDir } from "../core/store.js";
-import type { Agent, Run, TraceEvent } from "../core/types.js";
+import type { Agent, Role, Run, TraceEvent } from "../core/types.js";
+import { ALWAYS_LOCKED } from "../guard/diffguard.js";
+import { ROLE_TOOLS, SECRET_PATTERNS } from "../guard/policy.js";
 import { readEvents } from "../trace/trace.js";
 
 export class ApiError extends Error {
@@ -38,6 +42,12 @@ export interface RunSummary {
   branch: string;
   commitSha?: string;
 }
+
+export type ProfileSummary =
+  | ({ ok: true } & Pick<Profile, "name" | "version" | "models" | "limits" | "checks">)
+  | { ok: false; error: string };
+
+export type Snapshot = Awaited<ReturnType<Hub["snapshot"]>>;
 
 export type HubMessage =
   | { type: "event"; runId: string; event: TraceEvent }
@@ -98,11 +108,11 @@ export class Hub {
   // ---------------------------------------------------------------- reads
 
   async snapshot() {
-    let profile: Record<string, unknown>;
+    let profile: ProfileSummary;
     try {
       const p = await loadProfile(this.repo);
       profile = {
-        ok: true,
+        ok: true as const,
         name: p.name,
         version: p.version,
         models: p.models,
@@ -110,7 +120,7 @@ export class Hub {
         checks: p.checks,
       };
     } catch (e) {
-      profile = { ok: false, error: (e as Error).message };
+      profile = { ok: false as const, error: (e as Error).message };
     }
     return {
       repo: this.repo,
@@ -121,6 +131,47 @@ export class Hub {
       asks: [...this.asks.values()].map((a) => a.ask),
       working: this.working?.id ?? null,
       rateLimits: [...this.rateLimits.values()],
+    };
+  }
+
+  /** The liquid part, read-only here: changes go through approved proposals (M6). */
+  async profileView() {
+    const profile = await loadProfile(this.repo).catch((e: Error) => {
+      throw new ApiError(400, e.message);
+    });
+    const roles: Role[] = ["foreman", "builder", "repairer", "reviewer", "summarizer"];
+    const prompts = Object.fromEntries(
+      roles.map((r) => [
+        r,
+        {
+          source: existsSync(join(this.repo, FACTORY_DIR, "prompts", `${r}.md`))
+            ? "repo"
+            : "built-in default",
+          text: template(this.repo, r),
+        },
+      ]),
+    );
+    return { profile, prompts, lessons: lessons(this.repo) };
+  }
+
+  /** The protected machinery, as enforced — for you to see, never to edit from the console. */
+  async guardrails() {
+    const p = await loadProfile(this.repo).catch((e: Error) => {
+      throw new ApiError(400, e.message);
+    });
+    return {
+      alwaysLocked: ALWAYS_LOCKED,
+      secretPatterns: SECRET_PATTERNS,
+      roleTools: ROLE_TOOLS,
+      profile: { diffGuard: p.diffGuard, bash: p.tools.bash, sandbox: p.sandbox },
+      sandboxMode: this.o.sandbox,
+      nativeSettings: factorySettings(),
+      gates: [
+        "the plan is approved by you before anything is built",
+        "the commit names the exact diff hash you were shown; nothing is ever pushed or merged",
+        "tool calls outside a role's allowlist are refused; installs and other `ask` commands wait for you",
+        "edits to .factory/ or .claude/ by any agent stop the run (integrity hashes)",
+      ],
     };
   }
 

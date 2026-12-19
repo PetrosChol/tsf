@@ -6,6 +6,8 @@
 // that curls localhost can neither approve nor read anything. Requests whose Host is not
 // localhost are refused (DNS-rebinding defence). No CORS headers are ever sent.
 import { timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { type Context, Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { z } from "zod";
@@ -14,8 +16,8 @@ import { ApiError, type Hub, type HubMessage } from "./hub.js";
 export interface AppOptions {
   hub: Hub;
   token: string;
-  /** Static console (web/dist) — wired by the serve command in M4. */
-  staticHandler?: Parameters<Hono["use"]>[1];
+  /** The built console (web/dist). Absent → a page that says how to build it. */
+  webDir?: string;
   keepAliveMs?: number;
 }
 
@@ -54,7 +56,7 @@ function sameToken(given: string, token: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function createApp({ hub, token, staticHandler, keepAliveMs = 15_000 }: AppOptions): Hono {
+export function createApp({ hub, token, webDir, keepAliveMs = 15_000 }: AppOptions): Hono {
   const app = new Hono();
 
   app.onError((err, c) => {
@@ -66,6 +68,18 @@ export function createApp({ hub, token, staticHandler, keepAliveMs = 15_000 }: A
     if (!LOCAL_HOSTS.has(new URL(c.req.url).hostname))
       throw new ApiError(403, "tsf only answers on localhost");
     await next();
+  });
+
+  app.use("*", async (c, next) => {
+    await next();
+    // The console approves commits: never let another site frame it or load it with our origin.
+    c.header("X-Frame-Options", "DENY");
+    c.header("Referrer-Policy", "no-referrer");
+    c.header("X-Content-Type-Options", "nosniff");
+    c.header(
+      "Content-Security-Policy",
+      "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    );
   });
 
   app.get("/api/health", (c) => c.json({ ok: true }));
@@ -81,6 +95,8 @@ export function createApp({ hub, token, staticHandler, keepAliveMs = 15_000 }: A
   // ------------------------------------------------------------ reads
   app.get("/api/state", async (c) => c.json(await hub.snapshot()));
   app.get("/api/runs", (c) => c.json(hub.runs()));
+  app.get("/api/profile", async (c) => c.json(await hub.profileView()));
+  app.get("/api/guardrails", async (c) => c.json(await hub.guardrails()));
   app.get("/api/runs/:id", (c) => c.json(hub.run(c.req.param("id"))));
   app.get("/api/runs/:id/events", (c) => c.json(hub.events(c.req.param("id"))));
   app.get("/api/runs/:id/report", (c) => c.text(hub.file(c.req.param("id"), "report.md")));
@@ -149,11 +165,11 @@ export function createApp({ hub, token, staticHandler, keepAliveMs = 15_000 }: A
   );
 
   // ------------------------------------------------------------ console
-  if (staticHandler) app.use("/*", staticHandler);
+  if (webDir && existsSync(webDir)) app.use("/*", serveStatic({ root: webDir }));
   else
     app.get("/", (c) =>
       c.html(
-        "<!doctype html><title>tsf</title><p>tsf API is running. The console UI arrives in M4; the API is under <code>/api</code>.</p>",
+        "<!doctype html><title>tsf</title><p>tsf API is running, but the console is not built. Run <code>npm run build -w web</code> and reload.</p>",
       ),
     );
 

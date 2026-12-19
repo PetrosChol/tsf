@@ -12,7 +12,8 @@ Every decision: [`DECISIONS.md`](DECISIONS.md).
 | M1 core loop with a scripted fake agent | **done** — see [`docs/evidence/m1/`](docs/evidence/m1/) |
 | M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run moved to M5 |
 | M3 backend API (REST + SSE, token, approvals queue) | **done** — [`docs/API.md`](docs/API.md), [`docs/evidence/m3/`](docs/evidence/m3/) |
-| M4 console UI · M5 proof · M6 liquid loop | planned |
+| M4 console UI (Vite + React, glass) | **done** — screenshots in [`docs/evidence/m4/`](docs/evidence/m4/) |
+| M5 proof (first real run) · M6 liquid loop | planned |
 
 ## Try M1 (zero usage — no model is called)
 
@@ -43,19 +44,24 @@ npm run tsf -- run --repo ~/code/expense-cli "The summary command should accept 
 ```
 
 You answer the foreman's questions, approve the plan, approve any "needs you" command, and
-approve the commit — all in the terminal (the UI replaces this in M3/M4). Ctrl-C pauses;
+approve the commit — all in the terminal (the console below does the same in a browser). Ctrl-C pauses;
 `npm run tsf -- resume --repo DIR RUN_ID` continues. Nothing is ever pushed.
 
-## The API (M3), zero usage
+## The console (M4), zero usage
 
 ```bash
+npm install && npm run build
 npm run tsf -- init-sample /tmp/expense-cli
 npm run tsf -- serve --repo /tmp/expense-cli --fake needs-you
 ```
 
-It prints `http://127.0.0.1:7317/#token=…` plus a ready `curl` line. The console UI (M4) will
-open at that URL; until then, [`docs/evidence/m3/drive.sh`](docs/evidence/m3/drive.sh) drives a
-whole run with curl. Without `--fake`, the same server runs real agents on your subscription.
+Open the `http://127.0.0.1:7317/#token=…` link it prints (from Windows too: WSL 2 forwards
+localhost by default). Start a run, answer, approve, deny or allow the tool request, approve the commit.
+`--fake` scripts the agent; checks, guards and git are real. Without `--fake` the same console
+runs real agents on your subscription. API reference: [`docs/API.md`](docs/API.md).
+
+Browser test (Playwright drives a whole run): `npm run build && npm run e2e`
+(needs a Chromium for Playwright; elsewhere run `npx playwright install chromium` once).
 
 ## Layout
 
@@ -65,6 +71,9 @@ server/src/agent/    sdk.ts (the only Agent SDK import), fake.ts (scripted agent
 server/src/api/      hub.ts (live bus, approvals queue, background phases), app.ts (REST + SSE)
 server/src/cli.ts    terminal driver (preflight, init-sample, run, resume, status, serve)
 server/src/demo/     scripted fake-agent scenarios + the M1 demo
+web/src/             console: App (shell), RunView, Right (needs-you/usage/changes), Pages,
+                     feed.ts (trace → feed, pure + tested), api.ts (REST + SSE), styles.css
+web/e2e/             Playwright end-to-end run
 server/src/guard/    policy.ts (per-tool guard hook), diffguard.ts, integrity.ts
 server/src/checks/   check runner (backend runs checks, never an agent)
 server/src/git/      worktree, diff, commit-only-the-approved-diff (no push/merge code)
