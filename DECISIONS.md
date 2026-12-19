@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 0 — round one answered; round two (UI) asked; awaiting answers.**
+Status: **Phase 0 — round three asked (SDK + full UI change); awaiting answers.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -59,6 +59,26 @@ Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` ope
 - D-016 **UI is in scope**: modern, beautiful, glassmorphism, modern colours. Scope and
   delivery are open → Q-008..Q-011.
 
+- D-017 (2026-12-19, supersedes the "folder of scripts" shape of D-015) Orchestration uses the
+  **Claude Agent SDK** (formerly Claude Code SDK) with the user's **own subscription login**,
+  not an API key. The SDK runs the Claude Code binary and loads project `.claude/` settings,
+  so CLAUDE.md, skills, subagents, hooks and permission rules remain the liquid assets.
+- D-018 (2026-12-19, supersedes Q-008, Q-009, Q-011 defaults) **The UI is the control surface**:
+  chat, sidebars, run state, approvals (plan, permission prompts, commit), improvement
+  proposals — all in the UI. Architecture: local backend + modern frontend (Vite).
+- F-005 Docs check 2026-12-19 (agent-sdk overview/python/permissions, authentication,
+  legal-and-compliance):
+  - "Unless previously approved, Anthropic does not allow third party developers to offer
+    claude.ai login or rate limits for their products, including agents built on the
+    Claude Agent SDK."
+  - "Advertised usage limits for Pro, Max, and Ultra plans assume ordinary, individual usage
+    of Claude Code and the Agent SDK." / "developers may not collect, store, or intermediate
+    Claude.ai credentials or session tokens."
+  - SDK: `can_use_tool` callback (route approvals to UI), hooks as callbacks, permission
+    rules from `.claude/settings.json`, `ResultMessage.total_cost_usd` + `model_usage`
+    (estimates), `max_budget_usd` (client-side stop on estimated cost).
+  - "The TypeScript SDK supports additional hook events not yet available in Python."
+
 ## Assumptions
 
 - A-001 User runs repos inside the WSL filesystem (e.g. `~/code/...`), not `/mnt/c/...`
@@ -70,7 +90,16 @@ Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` ope
 - A-004 Opus may hit a separate/faster limit on Pro; if so, planning falls back to Sonnet
   automatically and the report says so. To be observed in Phase 3.
 
-## Open questions (round two — UI) — proposed defaults in brackets
+- A-005 Personal, single-user use of the Agent SDK on the user's own machine with their own
+  Claude Code login is "ordinary, individual usage" and permitted. The docs do not say so
+  word for word. Guardrails that keep us inside it: the app never reads, stores or
+  forwards credentials (the bundled CLI uses its own login); localhost only; never hosted
+  for or shared with other users as a service; anyone else who uses the template signs in
+  with their own account.
+- A-006 Building happens in a cloud container; tests there use a scripted fake agent.
+  Real agent runs spend the user's usage and need approval (see Q-015).
+
+## Superseded open questions (round two — UI); Q-010 still stands — proposed defaults in brackets
 
 - Q-008 UI purpose. [Read-only "factory console": runs, current phase, checks, repairs,
   usage, items awaiting your decision, per-run report. Approvals stay in Claude Code.]
@@ -82,3 +111,14 @@ Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` ope
   respects reduced-motion; mockup shown for approval in Phase 1.]
 - Q-011 Improvement proposals in the UI. [Shown read-only (diff + rationale) in v1;
   accept/reject via a Claude Code skill.]
+
+## Open questions (round three — SDK + full UI)
+
+- Q-012 Language. [TypeScript end-to-end: Node backend + TS Agent SDK + Vite/React frontend]
+- Q-013 Shape. [An app installed once in WSL, pointed at any repo; each repo carries only
+  `.factory/` (profile, prompts, run records) + `.claude/` assets]
+- Q-014 Exposure. [Single user, 127.0.0.1 only, per-launch token; never hosted for others]
+- Q-015 Real agent runs during the build. [Fake agent for tests; real runs only with
+  approval, each capped by `max_budget_usd` and announced beforehand]
+- Q-016 Chat scope. [One conversation per run with a "foreman" (Opus) that shapes the
+  problem and plan; later phases stream into the same run timeline; you can interrupt]
