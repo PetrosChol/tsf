@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 0 — round three asked (SDK + full UI change); awaiting answers.**
+Status: **Phase 0 complete — summary presented; awaiting go-ahead for Phase 1 (architecture).**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -122,3 +122,20 @@ Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` ope
   approval, each capped by `max_budget_usd` and announced beforehand]
 - Q-016 Chat scope. [One conversation per run with a "foreman" (Opus) that shapes the
   problem and plan; later phases stream into the same run timeline; you can interrupt]
+
+## Round-three answers (2026-12-19)
+
+User replied "All ready". Read as: GitHub access fixed (push then succeeded) and the defaults
+for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 gate.
+
+- D-019 Language: TypeScript end-to-end — Node backend, TS Agent SDK, Vite + React frontend.
+- D-020 Shape: app installed once in WSL, pointed at a target repo; each repo carries
+  `.factory/` (profile, prompts, plain-file run records) + `.claude/` assets.
+- D-021 Exposure: single user, 127.0.0.1 only, per-launch token; never hosted for others.
+- D-022 Build-time agent runs: scripted fake agent for tests; real runs only after approval,
+  each announced with a `max_budget_usd` cap.
+- D-023 Chat: one conversation per run with an Opus "foreman" that shapes the problem and
+  plan; build/check/repair stream into the same run timeline; user can interrupt.
+- D-024 Visual direction (Q-010 default): dark glassmorphism, indigo→violet gradient, cyan
+  accents, green/amber/rose status, WCAG AA contrast, reduced-motion respected; mockup
+  approved in Phase 1 before building UI.
