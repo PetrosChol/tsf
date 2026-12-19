@@ -41,6 +41,14 @@ export interface RunnerOptions {
   agent: Agent;
   tsfHome?: string;
   onEvent?: EventListener;
+  /** Called after every checkpoint of run.json (the API pushes it to the console). */
+  onRun?: (run: Run) => void;
+}
+
+/** `advance: false` records the action but leaves the next phases to the caller (the API runs them
+ *  in the background so the HTTP request returns at once). */
+export interface ActOpts {
+  advance?: boolean;
 }
 
 type ApprovalInput = Omit<Approval, "at">;
@@ -56,21 +64,47 @@ interface AgentOk<T> {
 
 export class Runner {
   private readonly busy = new Set<string>();
+  private readonly pauseRequested = new Set<string>();
 
   private constructor(
     readonly repo: string,
     private readonly agent: Agent,
     private readonly tsfHome: string,
     private readonly onEvent?: EventListener,
+    private readonly onRun?: (run: Run) => void,
   ) {}
 
   static async open(o: RunnerOptions): Promise<Runner> {
     const repo = await repoRoot(o.repo);
-    return new Runner(repo, o.agent, o.tsfHome ?? process.env.TSF_HOME ?? join(homedir(), ".tsf"), o.onEvent);
+    const home = o.tsfHome ?? process.env.TSF_HOME ?? join(homedir(), ".tsf");
+    return new Runner(repo, o.agent, home, o.onEvent, o.onRun);
   }
 
   get(id: string): Run {
     return storeLoad(this.repo, id);
+  }
+
+  isBusy(id: string): boolean {
+    return this.busy.has(id);
+  }
+
+  /** Your "Pause": interrupts the agent call in flight and stops before the next phase.
+   *  The run pauses in the state it was about to run, so resume repeats nothing that finished. */
+  requestPause(id: string): boolean {
+    if (!this.busy.has(id)) return false;
+    this.pauseRequested.add(id);
+    this.agent.interrupt?.();
+    return true;
+  }
+
+  /** After a server restart: a run left in an automatic phase was cut off mid-way → paused. */
+  recover(id: string): Run | null {
+    if (this.busy.has(id)) return null;
+    const ctx = this.ctx(id);
+    if (isStill(ctx.run.state)) return null;
+    this.halt(ctx, "paused", `the tsf server stopped during ${ctx.run.state}; resume to continue`);
+    this.save(ctx.run);
+    return ctx.run;
   }
 
   // ---------------------------------------------------------------- lifecycle
@@ -108,7 +142,7 @@ export class Runner {
     mkdirSync(runDir(this.repo, id), { recursive: true });
     writeRunFile(run, "profile.json", `${JSON.stringify(profile, null, 2)}\n`);
     await createWorktree(this.repo, worktree, branch, baseSha);
-    saveRun(run);
+    this.save(run);
     const trace = this.trace(run);
     trace.event("run_created", { task, profile: run.profile, baseSha, branch, worktree });
     if (await isDirty(this.repo)) {
@@ -130,44 +164,52 @@ export class Runner {
   async advance(id: string): Promise<Run> {
     return this.exclusive(id, async () => {
       const ctx = this.ctx(id);
-      while (!isStill(ctx.run.state)) {
-        const state = ctx.run.state;
-        try {
-          await this.step(ctx);
-        } catch (err) {
-          this.halt(ctx, "stopped", `internal error in ${state}: ${(err as Error).message}`);
+      try {
+        while (!isStill(ctx.run.state)) {
+          const state = ctx.run.state;
+          if (this.pauseRequested.has(id)) {
+            this.halt(ctx, "paused", `paused by you before ${state}`);
+          } else {
+            try {
+              await this.step(ctx);
+            } catch (err) {
+              this.halt(ctx, "stopped", `internal error in ${state}: ${(err as Error).message}`);
+            }
+          }
+          this.save(ctx.run);
         }
-        saveRun(ctx.run);
+      } finally {
+        this.pauseRequested.delete(id);
       }
       return ctx.run;
     });
   }
 
-  async answer(id: string, text: string, by: ApprovalInput): Promise<Run> {
-    this.mutate(id, "awaiting_answers", (ctx) => {
+  async answer(id: string, text: string, by: ApprovalInput, o: ActOpts = {}): Promise<Run> {
+    const run = this.mutate(id, "awaiting_answers", (ctx) => {
       ctx.run.conversation.push({ from: "you", text, at: new Date().toISOString() });
       ctx.trace.event("answer", { by, text });
       this.transition(ctx, "shaping");
     });
-    return this.advance(id);
+    return this.proceed(id, run, o);
   }
 
-  async approvePlan(id: string, by: ApprovalInput): Promise<Run> {
-    this.mutate(id, "plan_proposed", (ctx) => {
+  async approvePlan(id: string, by: ApprovalInput, o: ActOpts = {}): Promise<Run> {
+    const run = this.mutate(id, "plan_proposed", (ctx) => {
       ctx.run.planApproval = { ...by, at: new Date().toISOString() };
       ctx.trace.event("approval", { gate: "plan", ...ctx.run.planApproval });
       this.transition(ctx, "building");
     });
-    return this.advance(id);
+    return this.proceed(id, run, o);
   }
 
-  async requestPlanChanges(id: string, feedback: string, by: ApprovalInput): Promise<Run> {
-    this.mutate(id, "plan_proposed", (ctx) => {
+  async requestPlanChanges(id: string, feedback: string, by: ApprovalInput, o: ActOpts = {}): Promise<Run> {
+    const run = this.mutate(id, "plan_proposed", (ctx) => {
       ctx.run.conversation.push({ from: "you", text: feedback, at: new Date().toISOString() });
       ctx.trace.event("plan_changes_requested", { by, feedback });
       this.transition(ctx, "shaping");
     });
-    return this.advance(id);
+    return this.proceed(id, run, o);
   }
 
   /** Stop a run that is waiting on you (any gate). Its worktree is kept for inspection. */
@@ -179,7 +221,7 @@ export class Runner {
     }
     ctx.trace.event("cancelled", { by, reason });
     this.halt(ctx, "stopped", `cancelled by ${by.actor}: ${reason}`);
-    saveRun(ctx.run);
+    this.save(ctx.run);
     return ctx.run;
   }
 
@@ -201,7 +243,7 @@ export class Runner {
       ctx.trace.event("worktree_removed", { worktree: run.worktree });
       this.transition(ctx, "committed");
       this.writeReport(ctx);
-      saveRun(run);
+      this.save(run);
       return run;
     });
   }
@@ -215,14 +257,18 @@ export class Runner {
     });
   }
 
-  async resume(id: string): Promise<Run> {
-    this.mutate(id, "paused", (ctx) => {
+  async resume(id: string, o: ActOpts = {}): Promise<Run> {
+    const run = this.mutate(id, "paused", (ctx) => {
       const to = ctx.run.pausedFrom ?? "shaping";
       ctx.run.pausedFrom = undefined;
       ctx.run.stopReason = undefined;
       this.transition(ctx, to, { resumed: true });
     });
-    return this.advance(id);
+    return this.proceed(id, run, o);
+  }
+
+  private proceed(id: string, run: Run, o: ActOpts): Promise<Run> {
+    return o.advance === false ? Promise.resolve(run) : this.advance(id);
   }
 
   // ---------------------------------------------------------------- phases
@@ -547,6 +593,11 @@ export class Runner {
     this.writeReport(ctx);
   }
 
+  private save(run: Run) {
+    saveRun(run);
+    this.onRun?.(run);
+  }
+
   private writeReport(ctx: Ctx) {
     const md = renderReport(ctx.run, readEvents(runDir(ctx.run.repo, ctx.run.id)));
     writeRunFile(ctx.run, "report.md", md);
@@ -569,7 +620,7 @@ export class Runner {
     const ctx = this.ctx(id);
     if (ctx.run.state !== expected) throw new Error(`Run ${id} is ${ctx.run.state}, not ${expected}`);
     fn(ctx);
-    saveRun(ctx.run);
+    this.save(ctx.run);
     return ctx.run;
   }
 

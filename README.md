@@ -10,8 +10,9 @@ Every decision: [`DECISIONS.md`](DECISIONS.md).
 | Milestone | State |
 |---|---|
 | M1 core loop with a scripted fake agent | **done** — see [`docs/evidence/m1/`](docs/evidence/m1/) |
-| M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run pending |
-| M3 backend API · M4 console UI · M5 proof · M6 liquid loop | planned |
+| M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run moved to M5 |
+| M3 backend API (REST + SSE, token, approvals queue) | **done** — [`docs/API.md`](docs/API.md), [`docs/evidence/m3/`](docs/evidence/m3/) |
+| M4 console UI · M5 proof · M6 liquid loop | planned |
 
 ## Try M1 (zero usage — no model is called)
 
@@ -45,12 +46,25 @@ You answer the foreman's questions, approve the plan, approve any "needs you" co
 approve the commit — all in the terminal (the UI replaces this in M3/M4). Ctrl-C pauses;
 `npm run tsf -- resume --repo DIR RUN_ID` continues. Nothing is ever pushed.
 
+## The API (M3), zero usage
+
+```bash
+npm run tsf -- init-sample /tmp/expense-cli
+npm run tsf -- serve --repo /tmp/expense-cli --fake needs-you
+```
+
+It prints `http://127.0.0.1:7317/#token=…` plus a ready `curl` line. The console UI (M4) will
+open at that URL; until then, [`docs/evidence/m3/drive.sh`](docs/evidence/m3/drive.sh) drives a
+whole run with curl. Without `--fake`, the same server runs real agents on your subscription.
+
 ## Layout
 
 ```
 server/src/core/     run state machine (runner.ts), schemas, profile, prompts, store, env
 server/src/agent/    sdk.ts (the only Agent SDK import), fake.ts (scripted agent)
-server/src/cli.ts    terminal driver (preflight, init-sample, run, resume, status)
+server/src/api/      hub.ts (live bus, approvals queue, background phases), app.ts (REST + SSE)
+server/src/cli.ts    terminal driver (preflight, init-sample, run, resume, status, serve)
+server/src/demo/     scripted fake-agent scenarios + the M1 demo
 server/src/guard/    policy.ts (per-tool guard hook), diffguard.ts, integrity.ts
 server/src/checks/   check runner (backend runs checks, never an agent)
 server/src/git/      worktree, diff, commit-only-the-approved-diff (no push/merge code)

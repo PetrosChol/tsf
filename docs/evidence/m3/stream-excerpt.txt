@@ -1,0 +1,41 @@
+# First 40 lines of the SSE stream recorded during drive.sh (curl -N /api/stream)
+event: hello
+data: {"repo":"/tmp/claude-0/s/318327079388/scratchpad/m3/expense-cli","mode":"fake","sandbox":"required","profile":{"ok":true,"name":"python-feature","version":1,"models":{"foreman":"opus","builder":"sonnet","repairer":"sonnet","reviewer":"sonnet","summarizer":"haiku","foremanFallback":"sonnet"},"limits":{"repairAttempts":3,"questionRounds":3,"runBudgetUsd":3,"phases":{"foreman":{"maxTurns":25,"m
+id: 1
+
+event: run
+data: {"type":"run","run":{"id":"20261219-124813-the-summary-command-should-accept-feed","task":"The summary command should accept --month 2026-11 and only total that month.","repo":"/tmp/claude-0/s/318327079388/scratchpad/m3/expense-cli","profile":{"name":"python-feature","version":1},"baseSha":"4c8b4942af53f04f76edbe52fd6518c233e804a6","branch":"tsf/20261219-124813-the-summary-command-should-acc
+id: 2
+
+event: event
+data: {"type":"event","runId":"20261219-124813-the-summary-command-should-accept-feed","event":{"ts":"2026-12-19T12:48:13.148Z","kind":"run_created","task":"The summary command should accept --month 2026-11 and only total that month.","profile":{"name":"python-feature","version":1},"baseSha":"4c8b4942af53f04f76edbe52fd6518c233e804a6","branch":"tsf/20261219-124813-the-summary-command-should-accept-
+id: 3
+
+event: working
+data: {"type":"working","runId":"20261219-124813-the-summary-command-should-accept-feed"}
+id: 4
+
+event: event
+data: {"type":"event","runId":"20261219-124813-the-summary-command-should-accept-feed","event":{"ts":"2026-12-19T12:48:14.060Z","kind":"agent_call","role":"foreman","model":"opus","status":"ok","turns":1,"costUsd":0.06,"models":{"opus":{"inputTokens":1200,"outputTokens":300,"cacheReadInputTokens":4200,"cacheCreationInputTokens":300,"costUsd":0.06}},"fake":true}}
+id: 5
+
+event: event
+data: {"type":"event","runId":"20261219-124813-the-summary-command-should-accept-feed","event":{"ts":"2026-12-19T12:48:14.062Z","kind":"questions","round":1,"questions":["Should an invalid month exit with code 2?","Should --month combine with --category?"]}}
+id: 6
+
+event: event
+data: {"type":"event","runId":"20261219-124813-the-summary-command-should-accept-feed","event":{"ts":"2026-12-19T12:48:14.063Z","kind":"state","from":"shaping","to":"awaiting_answers"}}
+id: 7
+
+event: run
+data: {"type":"run","run":{"id":"20261219-124813-the-summary-command-should-accept-feed","task":"The summary command should accept --month 2026-11 and only total that month.","repo":"/tmp/claude-0/s/318327079388/scratchpad/m3/expense-cli","profile":{"name":"python-feature","version":1},"baseSha":"4c8b4942af53f04f76edbe52fd6518c233e804a6","branch":"tsf/20261219-124813-the-summary-command-should-acc
+id: 8
+
+event: working
+data: {"type":"working","runId":null}
+id: 9
+
+event: event
+data: {"type":"event","runId":"20261219-124813-the-summary-command-should-accept-feed","event":{"ts":"2026-12-19T12:48:14.249Z","kind":"answer","by":{"actor":"you","via":"tsf console"},"text":"Yes, exit 2. Yes, combine."}}
+id: 10
+

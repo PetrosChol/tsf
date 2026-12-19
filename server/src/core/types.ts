@@ -132,6 +132,8 @@ export interface AgentResponse {
 
 export interface Agent {
   call(req: AgentRequest): Promise<AgentResponse>;
+  /** Stop the call in flight (it then returns status "interrupted"). */
+  interrupt?(): void;
 }
 
 export interface TraceEvent {

@@ -166,6 +166,19 @@ export function renderReport(run: Run, events: TraceEvent[], opts: { forSummariz
   L.push(`- integrity (.factory/, .claude/ in repo and worktree): ${integrity}`);
   for (const w of warnings) L.push(`- warning: ${w.message}`);
   for (const f of fallbacks) L.push(`- model fallback: ${f.from} → ${f.to} (usage limit)`);
+  const denied = events.filter((e) => e.kind === "guard" && e.decision === "deny");
+  if (denied.length) {
+    L.push(`- guard refused ${denied.length} tool call(s):`);
+    for (const d of denied.slice(0, 10))
+      L.push(`  - ${d.role} ${d.tool} ${d.input ?? ""} — ${d.reason ?? ""}`);
+  }
+  for (const p of events.filter((e) => e.kind === "permission")) {
+    const verdict = p.allowed ? "**allowed**" : "denied";
+    const note = p.note ? ` ("${p.note}")` : "";
+    L.push(
+      `- asked ${p.by === "you" ? "you" : "— no one to ask"}: ${p.role} ${p.tool} ${p.input} → ${verdict}${note}`,
+    );
+  }
 
   if (finalDiff) {
     L.push("", `## Changes — diff \`${finalDiff.hash.slice(0, 12)}\``, "```", finalDiff.stat, "```");

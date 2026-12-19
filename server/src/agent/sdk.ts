@@ -20,6 +20,7 @@ import type { Agent, AgentRequest, AgentResponse, AgentStatus, CallUsage, RateLi
 import { decide, ROLE_TOOLS, SECRET_PATTERNS } from "../guard/policy.js";
 
 export interface PermissionAsk {
+  runId: string;
   role: string;
   tool: string;
   input: Record<string, unknown>;
@@ -71,7 +72,13 @@ export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: Abort
     };
   };
   const canUseTool: CanUseTool = async (tool, input, { decisionReason }): Promise<PermissionResult> => {
-    const ask = { role: req.role, tool, input, reason: decisionReason ?? "approval needed" };
+    const ask = {
+      runId: req.runId,
+      role: req.role,
+      tool,
+      input,
+      reason: decisionReason ?? "approval needed",
+    };
     if (!o.approver) {
       req.onEvent?.("permission", { ...ask, input: summarize(input), allowed: false, by: "no approver" });
       return {

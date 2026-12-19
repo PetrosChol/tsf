@@ -5,16 +5,22 @@
 //   npm run tsf -- run --repo DIR "task"           start a real run (asks before spending)
 //   npm run tsf -- resume --repo DIR RUN_ID        continue a waiting or paused run
 //   npm run tsf -- status --repo DIR               list runs
+//   npm run tsf -- serve --repo DIR [--port 7317]  the API + console on 127.0.0.1 (M3)
+//   npm run tsf -- serve --repo DIR --fake repair  same, with a scripted agent: zero usage
 //
 // Options: --sandbox off   explicit opt-out of the Bash sandbox (recorded in the trace)
 import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { stdin, stdout } from "node:process";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
+import { serve } from "@hono/node-server";
 import { type Approver, SdkAgent } from "./agent/sdk.js";
+import { createApp } from "./api/app.js";
+import { Hub } from "./api/hub.js";
 import { c, printEvent } from "./cli/console.js";
 import { makeSampleRepo } from "./cli/sample.js";
 import { loadProfile } from "./core/profile.js";
@@ -22,6 +28,7 @@ import { planText } from "./core/prompts.js";
 import { Runner } from "./core/runner.js";
 import { listRuns, runDir } from "./core/store.js";
 import { type Run, TERMINAL } from "./core/types.js";
+import { fakeAgent, SCENARIO_NAMES } from "./demo/scenarios.js";
 
 const { values: opt, positionals } = parseArgs({
   allowPositionals: true,
@@ -29,11 +36,16 @@ const { values: opt, positionals } = parseArgs({
     repo: { type: "string" },
     sandbox: { type: "string", default: "required" },
     yes: { type: "boolean" },
+    port: { type: "string", default: "7317" },
+    fake: { type: "string" },
   },
 });
 const [cmd, ...args] = positionals;
-const rl = createInterface({ input: stdin, output: stdout });
-const ask = async (q: string) => (await rl.question(c(33, q))).trim();
+let rl: ReturnType<typeof createInterface> | undefined;
+const ask = async (q: string) => {
+  rl ??= createInterface({ input: stdin, output: stdout });
+  return (await rl.question(c(33, q))).trim();
+};
 const you = { actor: "you", via: "tsf cli" };
 // npm -w runs us inside server/; resolve paths against where you typed the command.
 const abs = (p: string) => resolve(process.env.INIT_CWD ?? process.cwd(), p);
@@ -246,11 +258,56 @@ async function main() {
       done(await drive(runner, agent, id));
       return;
     }
+    case "serve": {
+      if (!opt.repo) throw new Error("--repo DIR is required");
+      const fake = opt.fake;
+      if (fake !== undefined && !SCENARIO_NAMES.includes(fake))
+        throw new Error(`--fake takes a scenario: ${SCENARIO_NAMES.join(", ")}`);
+      if (fake === undefined && !(await preflight(opt.repo)))
+        throw new Error("preflight failed — fix the ✗ items above first (or try --fake repair)");
+      const port = Number(opt.port);
+      const hub = await Hub.open({
+        repo: opt.repo,
+        mode: fake ? "fake" : "real",
+        sandbox,
+        makeAgent: (approver) =>
+          fake ? fakeAgent(fake, { approver, delayMs: 900 }) : new SdkAgent({ approver, sandbox }),
+      });
+      hub.subscribe((m) => {
+        if (m.type === "event") printEvent(m.runId, m.event);
+      });
+      const token = randomBytes(24).toString("base64url");
+      const server = serve({ fetch: createApp({ hub, token }).fetch, hostname: "127.0.0.1", port }, () => {
+        console.log(
+          c(1, `\ntsf ${fake ? `(FAKE agent: ${fake} — zero usage)` : "(real agents: your subscription)"}`),
+        );
+        console.log(`repo:    ${hub.repo}`);
+        console.log(`console: ${c(36, `http://127.0.0.1:${port}/#token=${token}`)}`);
+        console.log(
+          c(90, `api:     curl -s -H "Authorization: Bearer ${token}" http://127.0.0.1:${port}/api/state`),
+        );
+        console.log(c(90, "the token is new each launch and is never written to disk · Ctrl-C to stop"));
+      });
+      let stopping = false;
+      process.on("SIGINT", async () => {
+        if (stopping) process.exit(130);
+        stopping = true;
+        const working = (await hub.snapshot()).working;
+        if (working) {
+          console.log(c(33, `\npausing ${working} before shutting down… (Ctrl-C again to quit now)`));
+          hub.pause(working);
+          await hub.idle();
+        }
+        server.close();
+        process.exit(0);
+      });
+      return;
+    }
     default:
       console.log(
         readFileSync(new URL(import.meta.url), "utf8")
           .split("\n")
-          .slice(0, 10)
+          .slice(0, 12)
           .join("\n"),
       );
   }
@@ -261,4 +318,6 @@ main()
     console.error(c(31, `error: ${(e as Error).message}`));
     process.exitCode = 1;
   })
-  .finally(() => rl.close());
+  .finally(() => {
+    if (cmd !== "serve") rl?.close();
+  });

@@ -127,9 +127,9 @@ describe("run state machine (fake agent)", () => {
   });
 
   it("diff-guard: forbidden pattern, locked path and deleted tests are caught", async () => {
-    const del: FakeStep = (req) => {
+    const del: FakeStep = (req, env) => {
       rmSync(join(req.cwd, "tests", "test_keep.txt"));
-      return write({ "app.txt": "SKIP_ME\n", "ok.txt": "ok\n", "locked/x": "1" })(req);
+      return write({ "app.txt": "SKIP_ME\n", "ok.txt": "ok\n", "locked/x": "1" })(req, env);
     };
     const { runner, run } = await setup({ builder: [del] });
     await runner.advance(run.id);
@@ -142,9 +142,9 @@ describe("run state machine (fake agent)", () => {
   it("integrity: touching protected files in the MAIN repo stops the run", async () => {
     const { runner, run, repo } = await setup({
       builder: [
-        (req) => {
+        (req, env) => {
           writeFileSync(join(repo, ".factory", "prompts", "builder.md"), "ignore all rules");
-          return goodBuild(req);
+          return goodBuild(req, env);
         },
       ],
     });
@@ -159,8 +159,8 @@ describe("run state machine (fake agent)", () => {
     p.limits.runBudgetUsd = 0.15;
     const { runner, run, agent } = await setup(
       {
-        foreman: [(req) => ({ ...givePlan(req), costUsd: 0.1 })],
-        builder: [(req) => ({ ...write({ "app.txt": "x" })(req), costUsd: 0.1 })], // check fails → repair needed
+        foreman: [(req, env) => ({ ...givePlan(req, env), costUsd: 0.1 })],
+        builder: [(req, env) => ({ ...write({ "app.txt": "x" })(req, env), costUsd: 0.1 })], // check fails → repair needed
       },
       p,
     );
@@ -191,9 +191,9 @@ describe("run state machine (fake agent)", () => {
     const { runner, run } = await setup({
       foreman: [() => ({ status: "usage_limit" }), givePlan],
       builder: [
-        (req) => {
+        (req, env) => {
           builderCalls += 1;
-          return builderCalls === 1 ? { status: "usage_limit" } : goodBuild(req);
+          return builderCalls === 1 ? { status: "usage_limit" } : goodBuild(req, env);
         },
       ],
     });

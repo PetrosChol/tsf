@@ -1,0 +1,52 @@
+# Output of drive.sh against `tsf serve --fake needs-you` (2026-12-19; zero usage)
+
+
+$ POST /api/runs (wrong budget ack)
+{"error":"confirm the run's budget cap first: ackBudgetUsd must be 3 (estimated USD)"}
+
+$ POST /api/runs
+run 20261219-124813-the-summary-command-should-accept-feed
+awaiting_answers - 
+
+$ POST /answer
+202
+plan_proposed - 
+
+$ POST /plan/approve
+202
+
+$ GET /api/state → asks
+{"runId": "20261219-124813-the-summary-command-should-accept-feed", "role": "builder", "tool": "Bash", "input": {"command": "uv add rich"}, "reason": "needs your approval: uv add rich", "id": "ask-1", "at": "2026-12-19T12:48:16.287Z"}
+
+$ POST /api/asks/ask-1 (deny)
+{"runId":"20261219-124813-the-summary-command-should-accept-feed","role":"builder","tool":"Bash","input":{"command":"uv add rich"},"reason":"needs your approval: uv add rich","id":"ask-1","at":"2026-12-19T12:48:16.287Z"}
+awaiting_land - 
+
+$ POST /land/approve with a wrong hash
+{"error":"Approval refused: it does not name the diff that was reported"}
+
+$ POST /land/approve with the reported hash
+200
+committed - 
+
+$ GET /report (head)
+# tsf run report — Add --month filter to expense summary
+
+**Outcome:** ✅ Committed on the run branch (not pushed)
+**Commit:** `9cb964426324` on `tsf/20261219-124813-the-summary-command-should-accept-feed`
+
+Run `20261219-124813-the-summary-command-should-accept-feed` · profile `python-feature` v1 · base `4c8b4942` · branch `tsf/20261219-124813-the-summary-command-should-accept-feed`
+
+> ⚠️ **Scripted fake agent.** Agent output and usage figures are simulated; checks, guards and git are real.
+
+## Task
+The summary command should accept --month 2026-11 and only total that month.
+
+## Summary *(written by the summarizer agent)*
+Scripted summary: --month was added; the first check run caught a wrong exit code, one repair fixed it.
+
+## Plan and acceptance criteria
+summary accepts --month YYYY-MM, combines with --category; invalid months are usage errors.
+
+0. ✓ `summary FILE --month YYYY-MM` totals only that month
+1. ✓ `--month` combines with `--category`

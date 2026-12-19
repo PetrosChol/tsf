@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M2 built and verified without a model; one real capped run on the user's WSL pending approval.**
+Status: **Phase 2 — M3 (backend API) done; checkpoint awaiting review. Next: M4 console UI. First real run moved to M5 (D-040).**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -225,3 +225,30 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   these and shows plan utilization when the subscription reports it.
 - A-007 The build container is not a valid place for real runs (hosted auth via proxy, no
   bubblewrap). Real runs happen on the user's WSL with their own `claude` login (P-005).
+
+## M3 — backend API (2026-12-19)
+
+- D-040 You chose to skip M2's capped real run; the first real run is M5's proof run on your WSL.
+  Everything since is verified with the fake agent only.
+- D-041 Hono 5.0.3 + @hono/node-server 2.1.13, pinned exactly. `server/src/api/` = `hub.ts` (the
+  service between HTTP and the runner) + `app.ts` (routes). Reference: `docs/API.md`.
+- D-042 Commands that start agent work return 202 and run in the background; the console follows
+  one SSE stream (`hello` snapshot, then trace events, run checkpoints, asks). A reconnecting
+  client starts over from `hello`: no replay protocol to get wrong.
+- D-043 One working run at a time, enforced in the hub (409 otherwise). Runs waiting on you don't count.
+- D-044 Starting a run requires `ackBudgetUsd` equal to the profile's run cap: the API itself
+  refuses a run whose cap you weren't shown ("warn me before usage-heavy steps", by mechanism).
+- D-045 Guard "asks" become a queue in the hub; the agent call waits until you answer. Pause or
+  cancel denies a run's open asks so nothing hangs.
+- D-046 Pause = interrupt the agent call in flight + stop before the next phase; the run pauses in
+  the state it was about to run. Cancel of a working run = pause, wait, stop. A server restart
+  turns runs cut off mid-phase into `paused` (recover on start).
+- D-047 Token: 24 random bytes per launch, `Authorization: Bearer` only (never in a URL the server
+  logs, never on disk; a test greps the repo and TSF_HOME for it). Host must be localhost
+  (DNS-rebinding defence); no CORS headers.
+- D-048 The fake agent now makes guarded tool calls through the REAL `decide()` and the approver,
+  and can be interrupted, so the queue, guard and pause paths are tested at zero usage.
+  New scenario `needs-you`; scenarios live in `server/src/demo/scenarios.ts`.
+- D-049 The report now lists guard refusals and every tool approval you answered.
+- F-014 A Runner method named `then` made the class "thenable" and broke every `await` of it
+  (TS1320); renamed. Noted because it fails silently in plain JS.
