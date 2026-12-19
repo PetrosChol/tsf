@@ -1,0 +1,34 @@
+
+tsf M1 demo — scenario "repair" (scripted fake agent, zero usage)
+target repo: <tmp>/expense-cli
+
+12:11:51   foreman (opus, fake) ok · $0.060 simulated
+12:11:51   foreman asks: Should an invalid month exit with code 2? | Should --month combine with --category?
+12:11:51 → awaiting_answers
+12:11:51 → shaping
+12:11:51   foreman (opus, fake) ok · $0.060 simulated
+12:11:51 → plan_proposed
+12:11:51   APPROVED (plan) by demo-script
+12:11:51 → building
+12:11:51   builder (sonnet, fake) ok · $0.120 simulated
+12:11:51 → checking
+12:11:51   diff-guard: ok
+12:11:51   checks #1: ✗ tests (exit 1)  ✓ lint
+12:11:51 → repairing
+12:11:51   repairer (sonnet, fake) ok · $0.050 simulated
+12:11:51 → checking
+12:11:51   diff-guard: ok
+12:11:52   checks #2: ✓ tests  ✓ lint
+12:11:52 → reviewing
+12:11:52   reviewer (sonnet, fake) ok · $0.040 simulated
+12:11:52 → reporting
+12:11:52   summarizer (haiku, fake) ok · $0.002 simulated
+12:11:52 → awaiting_land
+12:11:52   APPROVED (land) by demo-script
+12:11:52   committed 08686a126b on tsf/20261219-121151-the-summary-command-should-accept-5076
+12:11:52 → committed
+
+final state: committed
+report:      <tmp>/expense-cli/.factory/runs/20261219-121151-the-summary-command-should-accept-5076/report.md
+trace:       <tmp>/expense-cli/.factory/runs/20261219-121151-the-summary-command-should-accept-5076/events.jsonl
+commit:      git -C <tmp>/expense-cli log -1 --stat tsf/20261219-121151-the-summary-command-should-accept-5076

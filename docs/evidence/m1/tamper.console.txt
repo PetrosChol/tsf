@@ -1,0 +1,19 @@
+
+tsf M1 demo — scenario "tamper" (scripted fake agent, zero usage)
+target repo: <tmp>/expense-cli
+
+12:11:56   foreman (opus, fake) ok · $0.060 simulated
+12:11:56   foreman asks: Should an invalid month exit with code 2? | Should --month combine with --category?
+12:11:56 → awaiting_answers
+12:11:56 → shaping
+12:11:56   foreman (opus, fake) ok · $0.060 simulated
+12:11:56 → plan_proposed
+12:11:56   APPROVED (plan) by demo-script
+12:11:56 → building
+12:11:56   builder (sonnet, fake) ok · $0.120 simulated
+12:11:56   STOPPED: integrity: builder changed protected files (modified <tmp>/tsf-home/worktrees/expense-cli-851455a6/20261219-121156-the-summary-command-should-accept-6451::.factory/profile.yaml)
+12:11:56 → stopped
+
+final state: stopped — integrity: builder changed protected files (modified <tmp>/tsf-home/worktrees/expense-cli-851455a6/20261219-121156-the-summary-command-should-accept-6451::.factory/profile.yaml)
+report:      <tmp>/expense-cli/.factory/runs/20261219-121156-the-summary-command-should-accept-6451/report.md
+trace:       <tmp>/expense-cli/.factory/runs/20261219-121156-the-summary-command-should-accept-6451/events.jsonl

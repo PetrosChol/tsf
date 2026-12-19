@@ -1,0 +1,37 @@
+
+tsf M1 demo — scenario "three-strikes" (scripted fake agent, zero usage)
+target repo: <tmp>/expense-cli
+
+12:11:53   foreman (opus, fake) ok · $0.060 simulated
+12:11:53   foreman asks: Should an invalid month exit with code 2? | Should --month combine with --category?
+12:11:53 → awaiting_answers
+12:11:53 → shaping
+12:11:53   foreman (opus, fake) ok · $0.060 simulated
+12:11:53 → plan_proposed
+12:11:53   APPROVED (plan) by demo-script
+12:11:53 → building
+12:11:53   builder (sonnet, fake) ok · $0.120 simulated
+12:11:53 → checking
+12:11:53   diff-guard: ok
+12:11:53   checks #1: ✗ tests (exit 1)  ✓ lint
+12:11:53 → repairing
+12:11:53   repairer (sonnet, fake) ok · $0.050 simulated
+12:11:53 → checking
+12:11:53   diff-guard: ok
+12:11:54   checks #2: ✗ tests (exit 1)  ✓ lint
+12:11:54 → repairing
+12:11:54   repairer (sonnet, fake) ok · $0.050 simulated
+12:11:54 → checking
+12:11:54   diff-guard: ok
+12:11:54   checks #3: ✗ tests (exit 1)  ✓ lint
+12:11:54 → repairing
+12:11:54   repairer (sonnet, fake) ok · $0.050 simulated
+12:11:54 → checking
+12:11:54   diff-guard: ok
+12:11:55   checks #4: ✗ tests (exit 1)  ✓ lint
+12:11:55   STOPPED: still failing after 3 repair attempt(s): 1 of 2 checks failed: tests
+12:11:55 → stopped
+
+final state: stopped — still failing after 3 repair attempt(s): 1 of 2 checks failed: tests
+report:      <tmp>/expense-cli/.factory/runs/20261219-121153-the-summary-command-should-accept-9621/report.md
+trace:       <tmp>/expense-cli/.factory/runs/20261219-121153-the-summary-command-should-accept-9621/events.jsonl

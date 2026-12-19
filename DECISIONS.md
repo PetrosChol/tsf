@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 1 — architecture proposed in docs/ARCHITECTURE.md; awaiting approval. No implementation.**
+Status: **Phase 2 — M1 (core loop, fake agent) done; checkpoint awaiting review. Next: M2.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -160,3 +160,29 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   integrity hashes + diff-guard.
 - P-004 No push/merge code in v1; commit to a local run branch only after gate 2.
 - P-005 Real runs on the user's WSL machine.
+
+## Phase 1 approval (2026-12-19)
+
+- D-025 User approved the architecture (docs/ARCHITECTURE.md) and the console mockup;
+  P-001..P-005 are now decided. Started M1.
+
+## M1 — built and learned (2026-12-19)
+
+- D-026 Stack as built: npm workspaces; TypeScript 7.1; zod 4 (schemas → JSON Schema for
+  SDK structured output in M2); yaml; picomatch; vitest; Biome 2.6 (code only; markdown
+  excluded because its markdown formatter mangled list indentation in these docs).
+- D-027 Each run snapshots its profile into `.factory/runs/<id>/profile.json`; a profile
+  change mid-run never affects a running run.
+- D-028 Found by the demo: Python reused stale bytecode after a same-size, same-second edit,
+  so a correct repair still failed. Fix: profiles get `checkEnv` (secret-looking names are
+  refused); the Python profile sets `PYTHONDONTWRITEBYTECODE=1`.
+- D-029 Integrity (protected-dir fingerprints before/after each agent call) catches a
+  `.factory/` edit before the diff-guard does; both layers stay, the diff-guard also covers
+  locked paths, deleted tests and skip markers.
+- D-030 Review "block" counts only when a blocking finding cites a valid acceptance-criterion
+  index; otherwise it is recorded as ignored (review_block_ignored) and the run continues.
+- D-031 Failures from checks and from review share one repair budget (default 3).
+- D-032 An empty change stops the run ("nothing to check") instead of burning repairs.
+- F-010 Incident: an `npx biome` call fetched and ran an unrelated npm package named
+  `biome` (0.3.3) once in the build container before the real `@biomejs/biome` was
+  installed. Removed from the npx cache; only project-local binaries are used since.
