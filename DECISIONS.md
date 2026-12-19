@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5: two real runs stopped before any model ran (F-018, F-019), both fixed; waiting for a re-run on your WSL.**
+Status: **Phase 2 — M5 proven: real run committed with a repair of the hidden check ($0.44 est.). Self-check in docs/evidence/m5/SELF-CHECK.md. Proposals P-006–P-008 await your decision.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -319,4 +319,33 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - D-063 `jsonSchema()` merges a union of objects into one object for the wire (discriminator →
   enum, other fields optional; the zod union still validates the reply), and throws on any schema
   it cannot make an object, so a bad schema fails the tests, not a run.
+- F-020 Third real run (`…154221…`) committed after one repair, $0.44 estimated. But the agents'
+  Bash could not find `uv` (exit 127, per the repairer) while the backend's checks, given the same
+  PATH, could. Likely cause: Claude Code's Bash builds its own PATH from your shell setup, and
+  uv's installer adds `~/.local/bin` in `~/.bashrc`. Not reproducible here (no bwrap, no real calls).
+- D-064 Bash roles get `CLAUDE_ENV_FILE` (documented: run before each Bash command) pointing to a
+  per-call preamble `export PATH='<the checks' PATH>'`, removed after the call. Agents and checks
+  now see the same tools. To verify in the next real run.
+- F-021 The builder and repairer started with your claude.ai connectors (Claude Docs, Context7,
+  Excalidraw). The guard's per-role tool list refused them and none was called, but they cost
+  context and v1 uses no external MCP.
+- D-065 Factory settings add `disableClaudeAiConnectors: true`; every call passes `mcpServers: {}`
+  and `strictMcpConfig: true`. To verify in the next real run (agent_init lists the tools).
+- F-022 The reviewer noted the new CHANGELOG.md as scope creep: it does not know which checks ran.
+- F-023 Six tool calls were refused: the builder spent 2 turns and the repairer 4 guessing commands
+  (`uv run pytest` without `--frozen`, `ruff check .`, `ls; cat … 2>/dev/null`, `~/.local/bin/uv`).
+- F-024 / D-066 The report printed UTC times while the console shows local time; the report now
+  uses local time and names the zone.
+- F-025 `commit.txt` in the evidence carries your git author email (the collector shortens only
+  `$HOME`). Your repo, your push; noted so it is a choice, not an accident.
+
+## Proposals from the first real run (pending your decision)
+
+- P-006 Builder and repairer prompts list the exact Bash commands they may run (from the
+  profile's `tools.bash`), so no turns are spent guessing. Does not reveal the checks.
+- P-007 The reviewer prompt lists the checks the factory ran and their results, and says a change
+  made to satisfy a check is in scope. The builder still is not told the checks, so the hidden
+  `changelog` proof stays hidden.
+- P-008 The trace records a short result for each Bash call (exit code and last 20 lines), so
+  failures like F-020 show up in the trace, not only in an agent's own words.
 

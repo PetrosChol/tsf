@@ -5,7 +5,9 @@
 // Auth: nothing here reads, stores or forwards credentials. The bundled Claude Code binary
 // uses your own `claude` login (~/.claude). ANTHROPIC_API_KEY is scrubbed on purpose, so a
 // key left in your shell can never silently switch a run to API billing.
-import { homedir } from "node:os";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   type CanUseTool,
   type HookCallback,
@@ -49,10 +51,25 @@ export function factorySettings() {
       blockWritesOutsideWorkingDirectories: true,
       deny: SECRET_PATTERNS.flatMap((p) => [`Read(${p})`, `Edit(${p})`]),
     },
+    // Your claude.ai connectors (Docs, Context7, …) loaded into the builder and repairer in the
+    // first real run (M5). The guard refused them, but v1 uses no external MCP: keep them out.
+    disableClaudeAiConnectors: true,
   };
 }
 
-export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: AbortController): Options {
+/** Bash preamble for CLAUDE_ENV_FILE: the agents' shell gets the same PATH as tsf's own checks.
+ *  In M5 the builder's Bash could not find `uv` (exit 127) while the checks could. */
+export function envPreamble(env: Record<string, string>): string {
+  const q = (v: string) => `'${v.replaceAll("'", `'\\''`)}'`;
+  return env.PATH ? `export PATH=${q(env.PATH)}\n` : "";
+}
+
+export function buildOptions(
+  req: AgentRequest,
+  o: SdkAgentOptions,
+  abort: AbortController,
+  envFile?: string,
+): Options {
   const { policy } = req;
   const guard: HookCallback = async (input) => {
     if (input.hook_event_name !== "PreToolUse") return {};
@@ -128,7 +145,12 @@ export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: Abort
           },
         }
       : {}),
-    env: scrubbedEnv(process.env, { CLAUDE_AGENT_SDK_CLIENT_APP: "tsf/0.1" }),
+    env: scrubbedEnv(process.env, {
+      CLAUDE_AGENT_SDK_CLIENT_APP: "tsf/0.1",
+      ...(envFile ? { CLAUDE_ENV_FILE: envFile } : {}),
+    }),
+    mcpServers: {},
+    strictMcpConfig: true, // no .mcp.json, user or plugin servers either
     ...(req.outputSchema
       ? { outputFormat: { type: "json_schema" as const, schema: jsonSchema(req.outputSchema) } }
       : {}),
@@ -219,8 +241,12 @@ export class SdkAgent implements Agent {
     let sessionId: string | undefined;
     let lastText = "";
     let apiError: string | undefined; // the CLI's error kind, e.g. authentication_failed
+    const usesBash = ROLE_TOOLS[req.role].includes("Bash");
+    const envDir = usesBash ? mkdtempSync(join(tmpdir(), "tsf-env-")) : undefined;
+    const envFile = envDir ? join(envDir, "env.sh") : undefined;
+    if (envFile) writeFileSync(envFile, envPreamble(scrubbedEnv(process.env)), { mode: 0o600 });
     try {
-      for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort) })) {
+      for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort, envFile) })) {
         if ("session_id" in m && m.session_id) sessionId = m.session_id;
         switch (m.type) {
           case "system":
@@ -323,6 +349,7 @@ export class SdkAgent implements Agent {
       };
     } finally {
       if (this.current === abort) this.current = undefined;
+      if (envDir) rmSync(envDir, { recursive: true, force: true });
     }
   }
 }

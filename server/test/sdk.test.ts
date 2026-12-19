@@ -1,7 +1,10 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildOptions, jsonSchema, SdkAgent } from "../src/agent/sdk.js";
+import { buildOptions, envPreamble, jsonSchema, SdkAgent } from "../src/agent/sdk.js";
+import { scrubbedEnv } from "../src/core/env.js";
 import { ForemanOutputSchema, ReviewSchema } from "../src/core/schemas.js";
 import type { AgentRequest, Role } from "../src/core/types.js";
 
@@ -144,6 +147,36 @@ describe("buildOptions", () => {
     expect(await nobody.canUseTool?.("Bash", { command: "uv add x" }, sig)).toMatchObject({
       behavior: "deny",
     });
+  });
+});
+
+describe("M5 findings: connectors and the agents' PATH", () => {
+  it("no claude.ai connectors and no MCP servers of any kind", () => {
+    const o = buildOptions(req("builder"), {}, new AbortController());
+    expect(o.mcpServers).toEqual({});
+    expect(o.strictMcpConfig).toBe(true);
+    expect(o.settings).toMatchObject({ disableClaudeAiConnectors: true });
+  });
+  it("the preamble sets the checks' PATH exactly, even with odd characters", () => {
+    const path = "/home/u/.local/bin:/opt/it's here:/usr/bin";
+    const out = execFileSync("bash", ["-c", `${envPreamble({ PATH: path })}printf %s "$PATH"`], {
+      encoding: "utf8",
+    });
+    expect(out).toBe(path);
+  });
+  it("Bash roles get CLAUDE_ENV_FILE for the call only; read-only roles get none", async () => {
+    let seen: { file?: string; body?: string } = {};
+    const query = async function* ({ options }: { prompt: string; options: Options }) {
+      const file = options.env?.CLAUDE_ENV_FILE;
+      seen = { file, body: file ? readFileSync(file, "utf8") : undefined };
+      yield result();
+    };
+    await new SdkAgent({ query }).call(req("builder"));
+    expect(seen.body).toBe(envPreamble(scrubbedEnv(process.env)));
+    expect(seen.body).toContain("export PATH=");
+    expect(existsSync(seen.file ?? "")).toBe(false); // removed after the call
+    await new SdkAgent({ query }).call(req("reviewer"));
+    expect(seen.file).toBeUndefined();
   });
 });
 

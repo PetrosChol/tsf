@@ -13,7 +13,7 @@ Every decision: [`DECISIONS.md`](DECISIONS.md).
 | M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run moved to M5 |
 | M3 backend API (REST + SSE, token, approvals queue) | **done** — [`docs/API.md`](docs/API.md), [`docs/evidence/m3/`](docs/evidence/m3/) |
 | M4 console UI (Vite + React, glass) | **done** — screenshots in [`docs/evidence/m4/`](docs/evidence/m4/) |
-| M5 proof (first real run) | **prepared**, waiting for your run on WSL — [steps below](#m5-the-proof-run-your-wsl-real-usage) |
+| M5 proof (first real run) | **done** — real run committed after repairing the hidden check, $0.44 est.; [self-check](docs/evidence/m5/SELF-CHECK.md) |
 | M6 liquid loop | planned |
 
 ## Try M1 (zero usage — no model is called)

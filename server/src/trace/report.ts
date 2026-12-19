@@ -49,7 +49,16 @@ const OUTCOME: Record<Run["state"], string> = {
 
 const k = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 const usd = (n: number) => `$${n.toFixed(2)}`;
-const time = (iso: string) => iso.slice(11, 19);
+// Local time, like the console (the first real report said 14:42 in UTC while the console said 15:42).
+const pad = (n: number) => String(n).padStart(2, "0");
+const time = (iso: string) => {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+};
+function zone(): string {
+  const m = -new Date().getTimezoneOffset();
+  return `UTC${m >= 0 ? "+" : "-"}${pad(Math.floor(Math.abs(m) / 60))}:${pad(Math.abs(m) % 60)}`;
+}
 
 function needsYou(run: Run): string[] {
   switch (run.state) {
@@ -102,7 +111,7 @@ export function renderReport(run: Run, events: TraceEvent[], opts: { forSummariz
     "",
     run.usage.fake
       ? "> ⚠️ **Scripted fake agent.** Agent output and usage figures are simulated; checks, guards and git are real."
-      : "> Usage figures are the SDK's client-side estimates, not a bill. Plan-limit bars: `/usage` in Claude Code.",
+      : `> Usage figures are the SDK's client-side estimates, not a bill. Plan-limit bars: \`/usage\` in Claude Code. Times are local (${zone()}).`,
   );
 
   const needs = needsYou(run);
