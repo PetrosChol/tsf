@@ -5,9 +5,11 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "demo": "tsx src/demo/fake-run.ts"
+    "demo": "tsx src/demo/fake-run.ts",
+    "tsf": "tsx src/cli.ts"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.353",
     "picomatch": "^4.0.7",
     "yaml": "^2.9.1",
     "zod": "^4.6.7"

@@ -5,19 +5,16 @@
 //   npm run demo -- repair         failing check → repair → pass → commit
 //   npm run demo -- three-strikes  repair never works → stops after 3 attempts
 //   npm run demo -- tamper         builder edits .factory/ → integrity stop
-import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { FakeAgent, type FakeStep } from "../agent/fake.js";
+import { c, printEvent } from "../cli/console.js";
+import { makeSampleRepo } from "../cli/sample.js";
 import { Runner } from "../core/runner.js";
 import { runDir } from "../core/store.js";
-import type { TraceEvent } from "../core/types.js";
 
 const scenario = process.argv[2] ?? "repair";
-const here = dirname(fileURLToPath(import.meta.url));
-const sample = resolve(here, "../../../sample/expense-cli");
 const by = { actor: "demo-script", via: "fake-run.ts (stands in for you)" };
 
 // ---------------------------------------------------------------- scripted agent
@@ -183,61 +180,15 @@ const agent = new FakeAgent({
   ...script[scenario],
 });
 
-// ---------------------------------------------------------------- live output
-
-const c = (n: number, s: string) => (process.stdout.isTTY ? `\x1b[${n}m${s}\x1b[0m` : s);
-function show(_id: string, e: TraceEvent) {
-  const t = e.ts.slice(11, 19);
-  switch (e.kind) {
-    case "state":
-      return console.log(`${t} ${c(36, "→")} ${c(1, String(e.to))}`);
-    case "agent_call":
-      return console.log(
-        `${t}   ${c(35, String(e.role))} (${String(e.model)}, fake) ${String(e.status)} · $${Number(e.costUsd).toFixed(3)} simulated`,
-      );
-    case "checks": {
-      const rs = e.results as { name: string; passed: boolean; exitCode: number }[];
-      return console.log(
-        `${t}   checks #${String(e.attempt)}: ${rs.map((r) => (r.passed ? c(32, `✓ ${r.name}`) : c(31, `✗ ${r.name} (exit ${r.exitCode})`))).join("  ")}`,
-      );
-    }
-    case "diff_guard":
-      return console.log(
-        `${t}   diff-guard: ${e.ok ? c(32, "ok") : c(31, (e.violations as string[]).join("; "))}`,
-      );
-    case "questions":
-      return console.log(`${t}   foreman asks: ${(e.questions as string[]).join(" | ")}`);
-    case "approval":
-      return console.log(`${t}   ${c(33, `APPROVED (${String(e.gate)})`)} by ${String(e.actor)}`);
-    case "committed":
-      return console.log(`${t}   ${c(32, `committed ${String(e.sha).slice(0, 10)}`)} on ${String(e.branch)}`);
-    case "stopped":
-    case "paused":
-      return console.log(`${t}   ${c(31, `${e.kind.toUpperCase()}: ${String(e.reason)}`)}`);
-    case "warning":
-      return console.log(`${t}   warning: ${String(e.message)}`);
-  }
-}
-
 // ---------------------------------------------------------------- main
 
 const root = mkdtempSync(join(tmpdir(), "tsf-demo-"));
-const repo = join(root, "expense-cli");
-cpSync(sample, repo, {
-  recursive: true,
-  filter: (s) => !/\/(\.venv|__pycache__|\.pytest_cache|\.ruff_cache|runs)(\/|$)/.test(s),
-});
-const g = (...a: string[]) => execFileSync("git", a, { cwd: repo, stdio: "pipe" });
-g("init", "-q", "-b", "main");
-g("config", "user.name", "tsf demo");
-g("config", "user.email", "demo@localhost");
-g("add", "-A");
-g("commit", "-q", "-m", "expense-cli: initial");
+const repo = makeSampleRepo(join(root, "expense-cli"), { name: "tsf demo", email: "demo@localhost" });
 
 console.log(c(1, `\ntsf M1 demo — scenario "${scenario}" (scripted fake agent, zero usage)`));
 console.log(`target repo: ${repo}\n`);
 
-const runner = await Runner.open({ repo, agent, tsfHome: join(root, "tsf-home"), onEvent: show });
+const runner = await Runner.open({ repo, agent, tsfHome: join(root, "tsf-home"), onEvent: printEvent });
 const run = await runner.create(
   "The summary command should accept --month 2026-11 and only total that month.",
 );

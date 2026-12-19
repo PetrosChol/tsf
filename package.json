@@ -13,7 +13,8 @@
     "typecheck": "npm run -w server typecheck",
     "lint": "biome check .",
     "check": "npm run lint && npm run typecheck && npm run test",
-    "demo": "npm run -w server demo --"
+    "demo": "npm run -w server demo --",
+    "tsf": "npm run -s -w server tsf --"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11"

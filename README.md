@@ -10,7 +10,7 @@ Every decision: [`DECISIONS.md`](DECISIONS.md).
 | Milestone | State |
 |---|---|
 | M1 core loop with a scripted fake agent | **done** — see [`docs/evidence/m1/`](docs/evidence/m1/) |
-| M2 real agents (Agent SDK) + guard | next |
+| M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run pending |
 | M3 backend API · M4 console UI · M5 proof · M6 liquid loop | planned |
 
 ## Try M1 (zero usage — no model is called)
@@ -29,16 +29,34 @@ Each demo copies `sample/expense-cli` into a temp git repo and runs the real sta
 real worktree, real `pytest`/`ruff` checks and real guards; only the agent is scripted.
 It prints the path of `report.md` and `events.jsonl`.
 
+## A real run (M2, terminal; your WSL machine)
+
+Uses your Claude subscription via your existing `claude` login — never an API key.
+
+```bash
+sudo apt-get install bubblewrap socat          # once: the Bash sandbox
+npm install
+npm run tsf -- init-sample ~/code/expense-cli  # a fresh git repo from sample/
+npm run tsf -- preflight --repo ~/code/expense-cli
+npm run tsf -- run --repo ~/code/expense-cli "The summary command should accept --month 2026-11 and only total that month."
+```
+
+You answer the foreman's questions, approve the plan, approve any "needs you" command, and
+approve the commit — all in the terminal (the UI replaces this in M3/M4). Ctrl-C pauses;
+`npm run tsf -- resume --repo DIR RUN_ID` continues. Nothing is ever pushed.
+
 ## Layout
 
 ```
 server/src/core/     run state machine (runner.ts), schemas, profile, prompts, store, env
-server/src/agent/    fake.ts (scripted agent); sdk.ts arrives in M2
-server/src/guard/    diffguard.ts (tamper check on the diff), integrity.ts (protected dirs)
+server/src/agent/    sdk.ts (the only Agent SDK import), fake.ts (scripted agent)
+server/src/cli.ts    terminal driver (preflight, init-sample, run, resume, status)
+server/src/guard/    policy.ts (per-tool guard hook), diffguard.ts, integrity.ts
 server/src/checks/   check runner (backend runs checks, never an agent)
 server/src/git/      worktree, diff, commit-only-the-approved-diff (no push/merge code)
 server/src/trace/    events.jsonl + deterministic report.md
-sample/expense-cli/  the proof project, with its .factory/profile.yaml
+template/.factory/   default python-feature profile + role prompts
+sample/expense-cli/  the proof project, with its .factory/
 docs/                architecture, UI mockup, evidence
 ```
 
@@ -46,7 +64,7 @@ docs/                architecture, UI mockup, evidence
 
 ```
 .factory/profile.yaml   models, limits, checks, diff-guard rules  (the liquid part)
-.factory/prompts/*.md   role prompt templates (optional in M1)
+.factory/prompts/*.md   role prompt templates
 .factory/lessons.md     approved learnings (optional)
 .factory/runs/          per-run trace — add to .gitignore
 ```

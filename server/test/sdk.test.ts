@@ -1,0 +1,189 @@
+import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
+import { describe, expect, it } from "vitest";
+import { buildOptions, SdkAgent } from "../src/agent/sdk.js";
+import { ForemanOutputSchema } from "../src/core/schemas.js";
+import type { AgentRequest, Role } from "../src/core/types.js";
+
+const profile = {
+  diffGuard: { lockedPaths: [], testPaths: [], forbiddenAddedPatterns: [] },
+  tools: { bash: { allow: ["ls"], ask: ["uv add"] } },
+  sandbox: { allowWrite: ["~/.cache/uv"], allowDomains: ["pypi.org"] },
+};
+const req = (role: Role, extra: Partial<AgentRequest> = {}): AgentRequest => ({
+  role,
+  runId: "r1",
+  cwd: "/tmp/wt",
+  model: "sonnet",
+  instructions: "You are the builder.",
+  prompt: "do it",
+  maxTurns: 7,
+  maxBudgetUsd: 0.5,
+  policy: { role, worktree: "/tmp/wt", profile },
+  ...extra,
+});
+
+const result = (over: Record<string, unknown> = {}) =>
+  ({
+    type: "result",
+    subtype: "success",
+    result: "done",
+    total_cost_usd: 0.12,
+    num_turns: 3,
+    duration_ms: 1000,
+    modelUsage: {
+      "claude-sonnet-5-5": {
+        inputTokens: 10,
+        outputTokens: 20,
+        cacheReadInputTokens: 30,
+        cacheCreationInputTokens: 5,
+        costUSD: 0.12,
+      },
+    },
+    errors: [],
+    session_id: "s-1",
+    ...over,
+  }) as unknown as SDKMessage;
+
+function stub(messages: SDKMessage[], seen: { options?: Options } = {}) {
+  return async function* ({ options }: { prompt: string; options: Options }) {
+    seen.options = options;
+    for (const m of messages) yield m;
+  };
+}
+
+describe("buildOptions", () => {
+  it("builder: guarded tools, default permission mode, sandbox on, factory settings, scrubbed env", () => {
+    process.env.ANTHROPIC_API_KEY = "sk-should-never-pass";
+    const o = buildOptions(req("builder"), {}, new AbortController());
+    delete process.env.ANTHROPIC_API_KEY;
+    expect(o.tools).toEqual(["Read", "Grep", "Glob", "Edit", "Write", "Bash"]);
+    expect(o.permissionMode).toBe("default");
+    expect(o.systemPrompt).toEqual({ type: "preset", preset: "claude_code", append: "You are the builder." });
+    expect(o.allowDangerouslySkipPermissions).toBeUndefined();
+    expect(o.settingSources).toEqual(["project"]);
+    expect(o.settingsDelivery).toBe("initialize");
+    expect(o.maxTurns).toBe(7);
+    expect(o.maxBudgetUsd).toBe(0.5);
+    expect(o.sandbox).toMatchObject({
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+    });
+    expect(o.sandbox?.filesystem?.allowWrite?.[0]).not.toContain("~");
+    expect(o.sandbox?.network?.allowedDomains).toEqual(["pypi.org"]);
+    const s = o.settings as { permissions: Record<string, unknown> };
+    expect(s.permissions).toMatchObject({
+      disableBypassPermissionsMode: "disable",
+      blockReadsOutsideWorkingDirectories: true,
+      blockWritesOutsideWorkingDirectories: true,
+    });
+    expect(o.env?.ANTHROPIC_API_KEY).toBeUndefined();
+    expect(o.env?.CLAUDE_AGENT_SDK_CLIENT_APP).toBe("tsf/0.1");
+  });
+
+  it("read-only roles get no Bash and no sandbox; schemas become JSON Schema", () => {
+    const o = buildOptions(req("foreman", { outputSchema: ForemanOutputSchema }), {}, new AbortController());
+    expect(o.tools).toEqual(["Read", "Grep", "Glob"]);
+    expect(o.sandbox).toBeUndefined();
+    expect(o.outputFormat?.type).toBe("json_schema");
+    expect(JSON.stringify(o.outputFormat?.schema)).toContain("acceptanceCriteria");
+    expect(o.outputFormat?.schema).not.toHaveProperty("$schema"); // CLI rejects draft 2020-12
+    expect(buildOptions(req("summarizer"), {}, new AbortController()).tools).toEqual([]);
+  });
+
+  it("the PreToolUse hook applies the guard and reports it", async () => {
+    const events: [string, Record<string, unknown>][] = [];
+    const o = buildOptions(
+      req("builder", { onEvent: (k, d) => events.push([k, d]) }),
+      {},
+      new AbortController(),
+    );
+    const hook = o.hooks?.PreToolUse?.[0]?.hooks[0];
+    const out = await hook?.(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name: "Bash",
+        tool_input: { command: "git push" },
+        tool_use_id: "t",
+        session_id: "s",
+        transcript_path: "",
+        cwd: "/tmp/wt",
+      } as never,
+      "t",
+      { signal: new AbortController().signal },
+    );
+    expect(out).toMatchObject({ hookSpecificOutput: { permissionDecision: "deny" } });
+    expect(events[0]?.[0]).toBe("guard");
+  });
+
+  it("asks go to the approver; with no approver they are denied", async () => {
+    const asked: string[] = [];
+    const withYou = buildOptions(
+      req("builder"),
+      {
+        approver: async (a) => {
+          asked.push(a.tool);
+          return { allow: true };
+        },
+      },
+      new AbortController(),
+    );
+    const sig = { signal: new AbortController().signal, toolUseID: "t" } as never;
+    expect(await withYou.canUseTool?.("Bash", { command: "uv add x" }, sig)).toMatchObject({
+      behavior: "allow",
+    });
+    expect(asked).toEqual(["Bash"]);
+    const nobody = buildOptions(req("builder"), {}, new AbortController());
+    expect(await nobody.canUseTool?.("Bash", { command: "uv add x" }, sig)).toMatchObject({
+      behavior: "deny",
+    });
+  });
+});
+
+describe("SdkAgent result mapping", () => {
+  it("success → ok with usage, structured output and session id", async () => {
+    const agent = new SdkAgent({ query: stub([result({ structured_output: { kind: "plan" } })]) });
+    const r = await agent.call(req("foreman"));
+    expect(r).toMatchObject({ status: "ok", text: "done", structured: { kind: "plan" }, sessionId: "s-1" });
+    expect(r.usage).toMatchObject({ costUsd: 0.12, turns: 3, fake: false });
+    expect(r.usage.models["claude-sonnet-5-5"]?.cacheReadInputTokens).toBe(30);
+  });
+  it("max budget → budget; max turns → error", async () => {
+    expect(
+      (
+        await new SdkAgent({ query: stub([result({ subtype: "error_max_budget_usd" })]) }).call(
+          req("builder"),
+        )
+      ).status,
+    ).toBe("budget");
+    const t = await new SdkAgent({ query: stub([result({ subtype: "error_max_turns" })]) }).call(
+      req("builder"),
+    );
+    expect(t).toMatchObject({ status: "error", error: "max turns (7) reached" });
+  });
+  it("subscription rate-limit rejection → usage_limit, and utilization is reported", async () => {
+    const rl = {
+      type: "rate_limit_event",
+      rate_limit_info: {
+        status: "rejected",
+        rateLimitType: "five_hour",
+        utilization: 1,
+        resetsAt: 1766000000,
+      },
+      session_id: "s",
+    } as unknown as SDKMessage;
+    const r = await new SdkAgent({
+      query: stub([rl, result({ subtype: "error_during_execution", errors: ["limit"] })]),
+    }).call(req("builder"));
+    expect(r.status).toBe("usage_limit");
+    expect(r.rateLimits?.[0]).toMatchObject({ type: "five_hour", utilization: 1 });
+  });
+  it("a thrown error is an error, not a crash", async () => {
+    const boom = async function* () {
+      yield* [];
+      throw new Error("spawn failed");
+    };
+    const r = await new SdkAgent({ query: boom }).call(req("builder"));
+    expect(r).toMatchObject({ status: "error", error: "spawn failed" });
+  });
+});

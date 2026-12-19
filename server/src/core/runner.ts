@@ -170,6 +170,19 @@ export class Runner {
     return this.advance(id);
   }
 
+  /** Stop a run that is waiting on you (any gate). Its worktree is kept for inspection. */
+  async cancel(id: string, reason: string, by: ApprovalInput): Promise<Run> {
+    if (this.busy.has(id)) throw new Error(`Run ${id} is busy`);
+    const ctx = this.ctx(id);
+    if (!GATES.includes(ctx.run.state)) {
+      throw new Error(`Run ${id} is ${ctx.run.state}; only a waiting run can be cancelled`);
+    }
+    ctx.trace.event("cancelled", { by, reason });
+    this.halt(ctx, "stopped", `cancelled by ${by.actor}: ${reason}`);
+    saveRun(ctx.run);
+    return ctx.run;
+  }
+
   /** Gate 2. Commits the run branch only if `diffHash` is the exact diff you looked at. */
   async approveLand(id: string, by: ApprovalInput & { diffHash: string }): Promise<Run> {
     return this.exclusive(id, async () => {
@@ -259,6 +272,20 @@ export class Runner {
   }
 
   private async building(ctx: Ctx) {
+    const { run, profile } = ctx;
+    if (!run.setupDone && profile.setup.length) {
+      const setup = await runChecks(profile.setup, run.worktree, scrubbedEnv(process.env, profile.checkEnv));
+      writeRunFile(run, "setup.json", `${JSON.stringify(setup, null, 2)}\n`);
+      ctx.trace.event("setup", {
+        passed: setup.passed,
+        results: setup.results.map(({ outputTail: _, ...r }) => r),
+      });
+      if (!setup.passed) {
+        const f = setup.results.find((r) => !r.passed);
+        return this.halt(ctx, "stopped", `setup failed: ${f?.name} (${f?.cmd}) → exit ${f?.exitCode}`);
+      }
+    }
+    run.setupDone = true;
     const plan = must(ctx.run.plan, "plan");
     const r = await this.callAgent(ctx, "builder", P.builderPrompt(ctx.run, plan));
     if (!r) return;
@@ -388,7 +415,7 @@ export class Runner {
   private async callAgent<T = string>(
     ctx: Ctx,
     role: Role,
-    prompt: string,
+    rp: P.RolePrompt,
     schema?: z.ZodType<T>,
     opts: { resume?: boolean; soft?: boolean; reject?: (o: T) => string | null } = {},
   ): Promise<AgentOk<T> | null> {
@@ -413,11 +440,14 @@ export class Runner {
         runId: run.id,
         cwd: run.worktree,
         model,
-        prompt: note ? `${prompt}\n\n## Correction\n${note}` : prompt,
+        instructions: rp.instructions,
+        prompt: note ? `${rp.prompt}\n\n## Correction\n${note}` : rp.prompt,
         maxTurns: limits.maxTurns,
         maxBudgetUsd: Math.min(limits.maxBudgetUsd, remaining),
         outputSchema: schema,
         resumeSession: opts.resume ? run.sessions[role] : undefined,
+        policy: { role, worktree: run.worktree, profile },
+        onEvent: (kind, data) => trace.event(kind, { role, ...data }),
       });
       this.account(run, role, res.usage);
       if (res.sessionId) run.sessions[role] = res.sessionId;
@@ -431,6 +461,7 @@ export class Runner {
         fake: res.usage.fake,
         error: res.error,
       });
+      for (const rl of res.rateLimits ?? []) trace.event("rate_limit", { role, ...rl });
 
       const tampered = compare(before, snapshot([run.repo, run.worktree]));
       if (tampered.length) {

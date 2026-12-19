@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M1 (core loop, fake agent) done; checkpoint awaiting review. Next: M2.**
+Status: **Phase 2 — M2 built and verified without a model; one real capped run on the user's WSL pending approval.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -186,3 +186,42 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - F-010 Incident: an `npx biome` call fetched and ran an unrelated npm package named
   `biome` (0.3.3) once in the build container before the real `@biomejs/biome` was
   installed. Removed from the npx cache; only project-local binaries are used since.
+
+## M2 — real agents + guard (2026-12-19)
+
+- D-033 Agent SDK pinned to exactly 0.3.353 (bundles Claude Code 2.1.353, ~350 MB per platform).
+  `server/src/agent/sdk.ts` is the only file that imports it.
+- D-034 Each role call = one `query()` with: `tools` per role (read-only roles: Read/Grep/Glob;
+  builder/repairer add Edit/Write/Bash; summarizer none), `permissionMode: "default"`,
+  PreToolUse hook = tsf guard (allow/deny/ask), `canUseTool` → your approver (terminal now,
+  UI in M3; no approver → deny), `settingSources: ["project"]`, factory `settings` in the flag
+  layer (`disableBypassPermissionsMode`, `blockReads/WritesOutsideWorkingDirectories`, secret
+  deny rules), `settingsDelivery: "initialize"`, `systemPrompt` = claude_code preset + role
+  template, scrubbed `env`, `maxTurns`, `maxBudgetUsd`, `outputFormat` json_schema.
+- D-035 Bash sandbox is set by the app, not the profile: on, `failIfUnavailable`,
+  `allowUnsandboxedCommands: false`, credential stores hidden (`preset: standard`). Profiles may
+  only add `allowWrite` / `allowDomains`. `--sandbox off` is an explicit, logged opt-out.
+- D-036 Guard rules: paths resolved through symlinks must stay in the worktree; secrets never
+  readable; `.factory/ .claude/ .git/ .env*` + profile lockedPaths never writable; Bash = one
+  plain allowlisted command (no `; & | < > \` $( ${ $VAR` or newlines), no args outside the
+  worktree; profile `ask` prefixes go to you; everything else denied with the allowlist shown.
+- D-037 Profile additions: `setup` (backend-run, e.g. `uv sync --frozen`), `tools.bash.allow/ask`,
+  `sandbox.allowWrite/allowDomains`. Sample: `uv add/remove` are `ask`; sandbox network limited
+  to pypi.org + files.pythonhosted.org so an approved add can work; `uv.lock` no longer locked.
+- D-038 Role prompts are versioned files in `.factory/prompts/` (template/ + sample/); lessons.md
+  HTML comments are stripped before injection.
+- D-039 Terminal driver `npm run tsf -- preflight | init-sample | run | resume | status`;
+  asks before spending, shows the cap, Ctrl-C interrupts → pause.
+- F-011 **Incident (usage without approval):** a startup probe I described as credential-free
+  made one model call (~$0.011 est.) because the build container's proxy injects auth. The
+  $0.01 cap stopped it. Rule since then: probes in this container run with the network blocked.
+- F-012 Found by probes/tests: (a) Claude Code rejects zod's draft 2020-12 JSON Schema → emit
+  draft-07 without `$schema`; (b) structured output arrives through a harness tool named
+  `StructuredOutput`, which a default-deny guard would block → explicitly allowed; (c) the
+  guard normalised whitespace before checking for shell metacharacters, letting a newline
+  through → now checks the raw command.
+- F-013 The SDK emits `rate_limit_event` for subscription users (`rateLimitType` five_hour /
+  seven_day / seven_day_opus, `utilization`, `resetsAt`). Partly supersedes A-002: tsf records
+  these and shows plan utilization when the subscription reports it.
+- A-007 The build container is not a valid place for real runs (hosted auth via proxy, no
+  bubblewrap). Real runs happen on the user's WSL with their own `claude` login (P-005).

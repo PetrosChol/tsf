@@ -75,6 +75,7 @@ export interface Run {
   diffHash?: string;
   landApproval?: Approval;
   commitSha?: string;
+  setupDone?: boolean;
   narrative?: string; // summarizer prose (agent-written, labelled as such in the report)
   sessions: Partial<Record<Role, string>>;
   usage: {
@@ -92,11 +93,29 @@ export interface AgentRequest {
   runId: string;
   cwd: string;
   model: string;
-  prompt: string;
+  instructions: string; // role template, appended to Claude Code's system prompt
+  prompt: string; // run context, sent as the user message
   maxTurns: number;
   maxBudgetUsd: number;
   outputSchema?: z.ZodType;
   resumeSession?: string;
+  /** What this role may do — decided by the runner from the profile, enforced by the adapter. */
+  policy: RolePolicy;
+  /** Live observability: tool calls, guard decisions, rate-limit info. */
+  onEvent?: (kind: string, data: Record<string, unknown>) => void;
+}
+
+export interface RolePolicy {
+  role: Role;
+  worktree: string;
+  profile: Pick<import("./schemas.js").Profile, "diffGuard" | "tools" | "sandbox">;
+}
+
+export interface RateLimit {
+  type?: string; // five_hour | seven_day | seven_day_opus | …
+  status: string; // allowed | allowed_warning | rejected
+  utilization?: number; // 0..1 of that window, when the subscription reports it
+  resetsAt?: number; // epoch seconds
 }
 
 export type AgentStatus = "ok" | "error" | "budget" | "usage_limit" | "interrupted";
@@ -108,6 +127,7 @@ export interface AgentResponse {
   usage: CallUsage;
   sessionId?: string;
   error?: string;
+  rateLimits?: RateLimit[];
 }
 
 export interface Agent {

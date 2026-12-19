@@ -48,6 +48,37 @@ export const ProfileSchema = z.object({
       message: "checkEnv must not carry secrets",
     })
     .default({}),
+  // Deterministic setup run by the backend in a fresh worktree before any agent works
+  // (e.g. `uv sync --frozen`), so agents never need network access to get going.
+  setup: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        cmd: z.string().min(1),
+        timeoutSec: z.number().int().positive().default(300),
+      }),
+    )
+    .default([]),
+  // What builder/repairer may run in Bash: `allow` runs without asking, `ask` comes to you,
+  // anything else is refused. Prefix match on the whole command; no shell features allowed.
+  tools: z
+    .object({
+      bash: z
+        .object({
+          allow: z.array(z.string().min(1)).default([]),
+          ask: z.array(z.string().min(1)).default([]),
+        })
+        .default({ allow: [], ask: [] }),
+    })
+    .default({ bash: { allow: [], ask: [] } }),
+  // Per-stack additions to the Bash sandbox. The base sandbox (on, fail if unavailable,
+  // credential stores hidden) is set by the tsf app, not by the profile.
+  sandbox: z
+    .object({
+      allowWrite: z.array(z.string()).default([]),
+      allowDomains: z.array(z.string()).default([]),
+    })
+    .default({ allowWrite: [], allowDomains: [] }),
   diffGuard: z
     .object({
       lockedPaths: z.array(z.string()).default([]),

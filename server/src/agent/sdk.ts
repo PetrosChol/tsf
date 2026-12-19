@@ -1,0 +1,265 @@
+// The ONLY file that imports the Claude Agent SDK. It turns one AgentRequest into one
+// query() call with that role's tools, guard hook, native permission settings, sandbox,
+// scrubbed environment, structured output and budget — and maps the result back.
+//
+// Auth: nothing here reads, stores or forwards credentials. The bundled Claude Code binary
+// uses your own `claude` login (~/.claude). ANTHROPIC_API_KEY is scrubbed on purpose, so a
+// key left in your shell can never silently switch a run to API billing.
+import { homedir } from "node:os";
+import {
+  type CanUseTool,
+  type HookCallback,
+  type Options,
+  type PermissionResult,
+  type SDKMessage,
+  query as sdkQuery,
+} from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
+import { scrubbedEnv } from "../core/env.js";
+import type { Agent, AgentRequest, AgentResponse, AgentStatus, CallUsage, RateLimit } from "../core/types.js";
+import { decide, ROLE_TOOLS, SECRET_PATTERNS } from "../guard/policy.js";
+
+export interface PermissionAsk {
+  role: string;
+  tool: string;
+  input: Record<string, unknown>;
+  reason: string;
+}
+/** Answers a guard "ask". M2: the terminal. M3: the UI. Absent → every ask is denied. */
+export type Approver = (ask: PermissionAsk) => Promise<{ allow: boolean; note?: string }>;
+
+export type QueryFn = (p: { prompt: string; options: Options }) => AsyncIterable<SDKMessage>;
+
+export interface SdkAgentOptions {
+  approver?: Approver;
+  /** "required" (default): Bash runs in the sandbox or not at all. "off": explicit opt-out, reported. */
+  sandbox?: "required" | "off";
+  query?: QueryFn; // injectable for tests
+}
+
+const expandHome = (p: string) => (p.startsWith("~/") ? `${homedir()}${p.slice(1)}` : p);
+
+/** Native Claude Code settings the factory always applies (flag layer: the repo cannot weaken them). */
+export function factorySettings() {
+  return {
+    permissions: {
+      disableBypassPermissionsMode: "disable" as const,
+      blockReadsOutsideWorkingDirectories: true,
+      blockWritesOutsideWorkingDirectories: true,
+      deny: SECRET_PATTERNS.flatMap((p) => [`Read(${p})`, `Edit(${p})`]),
+    },
+  };
+}
+
+export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: AbortController): Options {
+  const { policy } = req;
+  const guard: HookCallback = async (input) => {
+    if (input.hook_event_name !== "PreToolUse") return {};
+    const verdict = decide(policy, input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>);
+    req.onEvent?.("guard", {
+      tool: input.tool_name,
+      decision: verdict.decision,
+      reason: "reason" in verdict ? verdict.reason : undefined,
+      input: summarize(input.tool_input),
+    });
+    return {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: verdict.decision,
+        ...("reason" in verdict ? { permissionDecisionReason: verdict.reason } : {}),
+      },
+    };
+  };
+  const canUseTool: CanUseTool = async (tool, input, { decisionReason }): Promise<PermissionResult> => {
+    const ask = { role: req.role, tool, input, reason: decisionReason ?? "approval needed" };
+    if (!o.approver) {
+      req.onEvent?.("permission", { ...ask, input: summarize(input), allowed: false, by: "no approver" });
+      return {
+        behavior: "deny",
+        message: "No human is available to approve this right now; continue without it.",
+      };
+    }
+    const answer = await o.approver(ask);
+    req.onEvent?.("permission", {
+      ...ask,
+      input: summarize(input),
+      allowed: answer.allow,
+      note: answer.note,
+      by: "you",
+    });
+    return answer.allow
+      ? { behavior: "allow" }
+      : { behavior: "deny", message: answer.note || "Denied by the human." };
+  };
+
+  const tools = ROLE_TOOLS[req.role];
+  const usesBash = tools.includes("Bash");
+  const sandboxOn = usesBash && (o.sandbox ?? "required") === "required";
+  return {
+    model: req.model,
+    cwd: req.cwd,
+    systemPrompt: { type: "preset", preset: "claude_code", append: req.instructions },
+    maxTurns: req.maxTurns,
+    maxBudgetUsd: req.maxBudgetUsd,
+    tools,
+    permissionMode: "default",
+    canUseTool,
+    hooks: { PreToolUse: [{ hooks: [guard] }] },
+    settingSources: ["project"], // the repo's CLAUDE.md + .claude/settings.json deny rules; not your personal settings
+    settings: factorySettings(),
+    settingsDelivery: "initialize",
+    ...(sandboxOn
+      ? {
+          sandbox: {
+            enabled: true,
+            failIfUnavailable: true,
+            allowUnsandboxedCommands: false,
+            autoAllowBashIfSandboxed: false,
+            credentials: { preset: "standard" as const },
+            filesystem: { allowWrite: policy.profile.sandbox.allowWrite.map(expandHome) },
+            network: { allowedDomains: policy.profile.sandbox.allowDomains, strictAllowlist: true },
+          },
+        }
+      : {}),
+    env: scrubbedEnv(process.env, { CLAUDE_AGENT_SDK_CLIENT_APP: "tsf/0.1" }),
+    ...(req.outputSchema
+      ? { outputFormat: { type: "json_schema" as const, schema: jsonSchema(req.outputSchema) } }
+      : {}),
+    ...(req.resumeSession ? { resume: req.resumeSession } : {}),
+    abortController: abort,
+    persistSession: true,
+  };
+}
+
+/** Claude Code rejects zod's default draft 2020-12 dialect (found by the startup probe):
+ *  emit draft-07 and drop the $schema marker. */
+export function jsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const { $schema: _, ...rest } = z.toJSONSchema(schema, { target: "draft-07" }) as Record<string, unknown>;
+  return rest;
+}
+
+function summarize(input: unknown): string {
+  const s = JSON.stringify(input ?? {});
+  return s.length > 300 ? `${s.slice(0, 300)}…` : s;
+}
+
+const emptyUsage = (): CallUsage => ({ costUsd: 0, models: {}, turns: 0, durationMs: 0, fake: false });
+
+export class SdkAgent implements Agent {
+  private current?: AbortController;
+
+  constructor(private readonly o: SdkAgentOptions = {}) {}
+
+  /** Your "Interrupt": stops the running call; the runner pauses the run. */
+  interrupt() {
+    this.current?.abort();
+  }
+
+  async call(req: AgentRequest): Promise<AgentResponse> {
+    const abort = new AbortController();
+    this.current = abort;
+    const run = this.o.query ?? (sdkQuery as unknown as QueryFn);
+    const rateLimits: RateLimit[] = [];
+    let limited = false;
+    let sessionId: string | undefined;
+    let lastText = "";
+    try {
+      for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort) })) {
+        if ("session_id" in m && m.session_id) sessionId = m.session_id;
+        switch (m.type) {
+          case "system":
+            if (m.subtype === "init")
+              req.onEvent?.("agent_init", {
+                model: m.model,
+                tools: m.tools,
+                permissionMode: m.permissionMode,
+              });
+            break;
+          case "rate_limit_event": {
+            const i = m.rate_limit_info;
+            rateLimits.push({
+              type: i.rateLimitType,
+              status: i.status,
+              utilization: i.utilization,
+              resetsAt: i.resetsAt,
+            });
+            if (i.status === "rejected") limited = true;
+            break;
+          }
+          case "assistant": {
+            if (m.error === "rate_limit") limited = true;
+            for (const block of m.message.content) {
+              if (block.type === "text") lastText = block.text;
+              else if (block.type === "tool_use")
+                req.onEvent?.("tool", { tool: block.name, input: summarize(block.input) });
+            }
+            break;
+          }
+          case "result": {
+            const usage: CallUsage = {
+              costUsd: m.total_cost_usd,
+              turns: m.num_turns,
+              durationMs: m.duration_ms,
+              fake: false,
+              models: Object.fromEntries(
+                Object.entries(m.modelUsage).map(([k, v]) => [
+                  k,
+                  {
+                    inputTokens: v.inputTokens,
+                    outputTokens: v.outputTokens,
+                    cacheReadInputTokens: v.cacheReadInputTokens,
+                    cacheCreationInputTokens: v.cacheCreationInputTokens,
+                    costUsd: v.costUSD,
+                  },
+                ]),
+              ),
+            };
+            if (m.subtype === "success") {
+              return {
+                status: "ok",
+                text: m.result,
+                structured: m.structured_output,
+                usage,
+                sessionId,
+                rateLimits,
+              };
+            }
+            const status: AgentStatus =
+              m.subtype === "error_max_budget_usd"
+                ? "budget"
+                : limited
+                  ? "usage_limit"
+                  : abort.signal.aborted
+                    ? "interrupted"
+                    : "error";
+            const error =
+              m.subtype === "error_max_turns"
+                ? `max turns (${req.maxTurns}) reached`
+                : m.errors.join("; ") || m.subtype;
+            return { status, text: lastText, usage, sessionId, rateLimits, error };
+          }
+        }
+      }
+      return {
+        status: limited ? "usage_limit" : "error",
+        text: lastText,
+        usage: emptyUsage(),
+        sessionId,
+        rateLimits,
+        error: "no result message",
+      };
+    } catch (err) {
+      const status: AgentStatus = abort.signal.aborted ? "interrupted" : limited ? "usage_limit" : "error";
+      return {
+        status,
+        text: lastText,
+        usage: emptyUsage(),
+        sessionId,
+        rateLimits,
+        error: (err as Error).message,
+      };
+    } finally {
+      if (this.current === abort) this.current = undefined;
+    }
+  }
+}

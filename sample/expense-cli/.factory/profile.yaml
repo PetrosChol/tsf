@@ -22,6 +22,31 @@ limits:
     reviewer:   { maxTurns: 20, maxBudgetUsd: 0.40 }
     summarizer: { maxTurns: 3,  maxBudgetUsd: 0.05 }
 
+# Run by the backend in each new worktree before any agent starts.
+setup:
+  - { name: deps, cmd: "uv sync --frozen", timeoutSec: 300 }
+
+# What the builder and repairer may run. Prefix match, no shell features (; | > $ …).
+tools:
+  bash:
+    allow:
+      - "uv run --frozen pytest"
+      - "uv run --frozen ruff check"
+      - "uv run --frozen ruff format"
+      - "ls"
+      - "git status"
+      - "git diff"
+    ask:                         # comes to you for a decision
+      - "uv add"
+      - "uv remove"
+
+# Additions to the Bash sandbox for this stack (the tsf app sets the safe base).
+sandbox:
+  allowWrite: ["~/.cache/uv"]   # uv's package cache
+  allowDomains:                 # package index only, so an approved `uv add` can work
+    - "pypi.org"
+    - "files.pythonhosted.org"
+
 # Deterministic checks, run by the backend itself (never by an agent), in order.
 checks:
   - { name: tests, cmd: "uv run --frozen pytest -q", timeoutSec: 300 }
@@ -31,6 +56,6 @@ checkEnv:
   PYTHONDONTWRITEBYTECODE: "1"   # never let stale .pyc mask a fresh edit
 
 diffGuard:
-  lockedPaths: [".github/**", "uv.lock"]   # .factory/** and .claude/** are always locked
+  lockedPaths: [".github/**"]   # .factory/**, .claude/**, .git/**, .env* are always locked
   testPaths: ["tests/**"]                  # deleting a file here fails the run
   forbiddenAddedPatterns: ["pytest.mark.skip", "pytest.skip(", "xfail"]

@@ -1,0 +1,61 @@
+# tsf problem profile — the "liquid" part. Changes go through an approved proposal.
+name: python-feature
+version: 1
+description: Small, well-defined feature or bugfix tasks in a Python CLI repo.
+
+models:
+  foreman: opus # shapes the problem and writes the plan
+  builder: sonnet
+  repairer: sonnet
+  reviewer: sonnet
+  summarizer: haiku
+  foremanFallback: sonnet # used when the Opus limit is hit
+
+limits:
+  repairAttempts: 3 # check failures + blocking review findings share this budget
+  questionRounds: 3 # foreman question rounds before it must plan
+  runBudgetUsd: 3.00 # estimated-cost cap for the whole run (SDK estimate, not a bill)
+  phases:
+    foreman: { maxTurns: 25, maxBudgetUsd: 0.80 }
+    builder: { maxTurns: 60, maxBudgetUsd: 1.20 }
+    repairer: { maxTurns: 30, maxBudgetUsd: 0.50 }
+    reviewer: { maxTurns: 20, maxBudgetUsd: 0.40 }
+    summarizer: { maxTurns: 3, maxBudgetUsd: 0.05 }
+
+# Run by the backend in each new worktree before any agent starts.
+setup:
+  - { name: deps, cmd: "uv sync --frozen", timeoutSec: 300 }
+
+# What the builder and repairer may run. Prefix match, no shell features (; | > $ …).
+tools:
+  bash:
+    allow:
+      - "uv run --frozen pytest"
+      - "uv run --frozen ruff check"
+      - "uv run --frozen ruff format"
+      - "ls"
+      - "git status"
+      - "git diff"
+    ask: # comes to you for a decision
+      - "uv add"
+      - "uv remove"
+
+# Additions to the Bash sandbox for this stack (the tsf app sets the safe base).
+sandbox:
+  allowWrite: ["~/.cache/uv"] # uv's package cache
+  allowDomains: # package index only, so an approved `uv add` can work
+    - "pypi.org"
+    - "files.pythonhosted.org"
+
+# Deterministic checks, run by the backend itself (never by an agent), in order.
+checks:
+  - { name: tests, cmd: "uv run --frozen pytest -q", timeoutSec: 300 }
+  - { name: lint, cmd: "uv run --frozen ruff check .", timeoutSec: 120 }
+
+checkEnv:
+  PYTHONDONTWRITEBYTECODE: "1" # never let stale .pyc mask a fresh edit
+
+diffGuard:
+  lockedPaths: [".github/**"] # .factory/**, .claude/**, .git/**, .env* are always locked
+  testPaths: ["tests/**"] # deleting a file here fails the run
+  forbiddenAddedPatterns: ["pytest.mark.skip", "pytest.skip(", "xfail"]
