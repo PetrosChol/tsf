@@ -14,7 +14,7 @@ import { chromium, type Page } from "playwright";
 import { makeSampleRepo } from "../../server/src/cli/sample.js";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-const OUT = join(ROOT, "docs/evidence/m4");
+const OUT = process.env.SHOTS_DIR ?? join(ROOT, "docs/evidence/m4");
 const SHOTS = process.env.SHOTS !== "0";
 const PORT = 7400 + Math.floor(Math.random() * 400);
 

@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5 proven ($0.44 est.); P-006–P-008 applied with the M5 fixes. Waiting for your verification run on WSL.**
+Status: **Phase 2 — M5 proven; verification run done ($0.25): P-007 confirmed, agents' `uv` PATH still broken (F-026). Console restyled (D-071).**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -359,4 +359,14 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   `mcp__` tool (D-065); `uv run --frozen …` results not failed (D-064); few or no guard refusals
   (D-067); no "scope creep" note on CHANGELOG.md (D-068); `tool_result` events (D-069); and the
   hidden changelog check still failing once, then repaired (the proof stays valid).
+- D-071 Console restyled at your request after the M5 runs (your reference: a flat dark app):
+  near-black flush panes split by 1px rules, a slim top bar (brand, repo, profile, mode, live),
+  one crimson accent reserved for "needs you" and primary actions, muted status colors, no glass,
+  blur or gradients. Supersedes the glassmorphism of D-050 and the M4 mockup; class names and
+  markup mostly kept (top bar and runs pane header are new). Screenshots: `docs/evidence/m5/design/`.
+  Long check commands are shown on one line, full text on hover. `SHOTS_DIR` redirects e2e shots.
+- F-026 Verification run (`…161923…`, $0.25 est.): P-007 worked (no "scope creep" on CHANGELOG.md);
+  the hidden check failed once and was repaired again. D-064 did NOT fix the agents' PATH: the
+  repairer again got `uv: command not found` (exit 127). Cause still unknown; P-008's trace of the
+  Bash results is the data to find it.
 

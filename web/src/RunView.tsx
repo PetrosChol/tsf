@@ -294,9 +294,12 @@ function ChecksCard({ item, run }: { item: Extract<FeedItem, { kind: "checks" }>
           {item.results.map((r) => (
             <li key={r.name}>
               <span className={r.passed ? "chk-ok" : "chk-bad"}>{r.passed ? "✓" : "✕"}</span>
-              <span>
-                {r.name} <span className="mono faint">{r.cmd}</span>{" "}
-                <span className="faint">
+              <span className="chk-row">
+                <span className="chk-name">{r.name}</span>
+                <span className="mono faint chk-cmd" title={r.cmd}>
+                  {r.cmd}
+                </span>
+                <span className="faint chk-exit">
                   {r.timedOut ? "timed out" : `exit ${r.exitCode}`} · {(r.durationMs / 1000).toFixed(1)}s
                 </span>
               </span>

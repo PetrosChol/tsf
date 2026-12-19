@@ -75,60 +75,45 @@ export function App() {
   const showRight = state.screen === "run";
   return (
     <StoreContext.Provider value={ctx}>
-      <div className={`app${showRight ? "" : " wide"}`}>
-        <Sidebar />
-        {state.screen === "run" &&
-          (run ? (
-            <RunView run={run} />
-          ) : (
-            <main className="glass main">
-              {state.error && <Banner />}
-              <div className="empty">
-                <h2>{state.snap ? "No run selected" : "Connecting…"}</h2>
-                <p>
-                  Start a run with “New run”: describe the task, answer the foreman's questions, approve the
-                  plan, then review the result.
-                </p>
-              </div>
-            </main>
-          ))}
-        {state.screen === "history" && <History />}
-        {state.screen === "profile" && <ProfilePage />}
-        {state.screen === "improvements" && <Improvements />}
-        {state.screen === "guardrails" && <GuardrailsPage />}
-        {showRight && <RightPanels run={run} />}
+      <div className="shell">
+        <Topbar />
+        <div className={`app${showRight ? "" : " wide"}`}>
+          <Sidebar />
+          {state.screen === "run" &&
+            (run ? (
+              <RunView run={run} />
+            ) : (
+              <main className="glass main">
+                {state.error && <Banner />}
+                <div className="empty">
+                  <h2>{state.snap ? "No run selected" : "Connecting…"}</h2>
+                  <p>
+                    Start a run with “New run”: describe the task, answer the foreman's questions, approve the
+                    plan, then review the result.
+                  </p>
+                </div>
+              </main>
+            ))}
+          {state.screen === "history" && <History />}
+          {state.screen === "profile" && <ProfilePage />}
+          {state.screen === "improvements" && <Improvements />}
+          {state.screen === "guardrails" && <GuardrailsPage />}
+          {showRight && <RightPanels run={run} />}
+        </div>
       </div>
       {state.newRun && <NewRun />}
     </StoreContext.Provider>
   );
 }
 
-function Sidebar() {
-  const { state, dispatch } = useStore();
+function Topbar() {
+  const { state } = useStore();
   const s = state.snap;
-  const waiting =
-    (s?.runs ?? []).filter((r) =>
-      ["awaiting_answers", "plan_proposed", "awaiting_land", "paused"].includes(r.state),
-    ).length + (s?.asks.length ?? 0);
-  const nav: [Screen, string, string | number | null][] = [
-    ["history", "Run history & traces", null],
-    ["profile", "Profile & prompts", "read-only"],
-    ["improvements", "Improvements", "M6"],
-    ["guardrails", "Guardrails", "🔒 protected"],
-  ];
   return (
-    <aside className="glass side" aria-label="runs">
+    <header className="top">
       <div className="brand">
         <div className="logo">ts</div>
-        <div>
-          <b>tsf</b>
-          <small>tiny software factory</small>
-        </div>
-        <span className="conn" title={`stream: ${state.conn}`} data-testid="conn">
-          <Pill tone={state.conn === "live" ? "ok" : "warn"} live={state.conn !== "live"}>
-            {state.conn === "live" ? "live" : "…"}
-          </Pill>
-        </span>
+        <b>Tiny Software Factory</b>
       </div>
       {s && (
         <div className="repo">
@@ -151,22 +136,48 @@ function Sidebar() {
           )}
         </div>
       )}
-      <button
-        type="button"
-        className="btn-new"
-        onClick={() => dispatch({ type: "newRun", open: true })}
-        disabled={!s?.profile.ok}
-      >
-        ＋ New run
-      </button>
-      <h3 className="sec">
-        Runs{" "}
-        {waiting > 0 && (
-          <span className="badge" title="waiting on you">
-            {waiting}
-          </span>
-        )}
-      </h3>
+      <span className="conn" title={`stream: ${state.conn}`} data-testid="conn">
+        <Pill tone={state.conn === "live" ? "ok" : "warn"} live={state.conn !== "live"}>
+          {state.conn === "live" ? "live" : "…"}
+        </Pill>
+      </span>
+    </header>
+  );
+}
+
+function Sidebar() {
+  const { state, dispatch } = useStore();
+  const s = state.snap;
+  const waiting =
+    (s?.runs ?? []).filter((r) =>
+      ["awaiting_answers", "plan_proposed", "awaiting_land", "paused"].includes(r.state),
+    ).length + (s?.asks.length ?? 0);
+  const nav: [Screen, string, string | number | null][] = [
+    ["history", "Run history & traces", null],
+    ["profile", "Profile & prompts", "read-only"],
+    ["improvements", "Improvements", "M6"],
+    ["guardrails", "Guardrails", "🔒 protected"],
+  ];
+  return (
+    <aside className="glass side" aria-label="runs">
+      <div className="pane-head">
+        <span>
+          Runs{" "}
+          {waiting > 0 && (
+            <span className="badge" title="waiting on you">
+              {waiting}
+            </span>
+          )}
+        </span>
+        <button
+          type="button"
+          className="btn-new"
+          onClick={() => dispatch({ type: "newRun", open: true })}
+          disabled={!s?.profile.ok}
+        >
+          ＋ New run
+        </button>
+      </div>
       <div className="runs">
         {(s?.runs ?? []).map((r) => {
           const st = shortStatus(r.state, r.repairAttempts);
