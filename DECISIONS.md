@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 0 complete — summary presented; awaiting go-ahead for Phase 1 (architecture).**
+Status: **Phase 1 — architecture proposed in docs/ARCHITECTURE.md; awaiting approval. No implementation.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -139,3 +139,24 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - D-024 Visual direction (Q-010 default): dark glassmorphism, indigo→violet gradient, cyan
   accents, green/amber/rose status, WCAG AA contrast, reduced-motion respected; mockup
   approved in Phase 1 before building UI.
+
+## Phase 1 findings (docs check 2026-12-19)
+
+- F-006 TS SDK `query()` options verified: model, fallbackModel, cwd, permissionMode,
+  allowedTools/disallowedTools, tools, canUseTool, hooks (callbacks), settingSources, maxTurns,
+  maxBudgetUsd, resume, abortController, env (replaces process.env), sandbox,
+  outputFormat {type:'json_schema'}. `interrupt()` only in streaming-input mode.
+- F-007 canUseTool only fires when the permission flow falls through to a prompt; PreToolUse
+  hooks run first and can return allow/deny/ask/defer.
+- F-008 Docs: Bash permission rules and Bash sandboxing are "not a security boundary".
+  Sandbox runs on WSL2 and needs `bubblewrap` + `socat`.
+- F-009 Result messages carry total_cost_usd + modelUsage (costUSD, tokens), labelled
+  "client-side estimates, not authoritative billing data".
+
+## Phase 1 proposals (pending approval) — see docs/ARCHITECTURE.md §12
+- P-001 Code-driven phases, one `query()` per role (no subagents/skills in v1).
+- P-002 SSE + REST; plain-file storage; Hono server; Vite + React + plain CSS tokens.
+- P-003 Layered Bash safety: guard callback + bubblewrap sandbox + env scrub + token +
+  integrity hashes + diff-guard.
+- P-004 No push/merge code in v1; commit to a local run branch only after gate 2.
+- P-005 Real runs on the user's WSL machine.

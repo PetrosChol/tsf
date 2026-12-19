@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tsf — factory console (mockup)</title>
+<style>
+  :root{
+    --bg-0:#0b0a1f; --bg-1:#1a1446; --bg-2:#2d1a5e;
+    --glass:rgba(255,255,255,.055); --glass-2:rgba(255,255,255,.085);
+    --stroke:rgba(255,255,255,.12); --stroke-2:rgba(255,255,255,.2);
+    --text:#eef0ff; --muted:#aab0d6; --faint:#8f96c4;
+    --cyan:#5ee7ff; --violet:#a78bfa; --pink:#f472b6;
+    --ok:#4ade80; --warn:#fbbf24; --bad:#fb7185;
+    --r:18px;
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    color:var(--text); font-size:14px; line-height:1.45;
+    background:
+      radial-gradient(900px 600px at 12% 8%, rgba(94,231,255,.20), transparent 60%),
+      radial-gradient(800px 700px at 88% 18%, rgba(244,114,182,.18), transparent 60%),
+      radial-gradient(1000px 800px at 60% 110%, rgba(167,139,250,.30), transparent 60%),
+      linear-gradient(135deg,var(--bg-0),var(--bg-1) 45%,var(--bg-2));
+    overflow:hidden;
+  }
+  .app{display:grid;grid-template-columns:264px 1fr 340px;gap:16px;height:100vh;padding:16px}
+  .glass{
+    background:linear-gradient(160deg,var(--glass-2),var(--glass));
+    border:1px solid var(--stroke); border-radius:var(--r);
+    backdrop-filter:blur(22px) saturate(140%); -webkit-backdrop-filter:blur(22px) saturate(140%);
+    box-shadow:0 10px 40px rgba(5,3,20,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  h3{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:600;margin:18px 4px 8px}
+  .mono{font-family:ui-monospace,"JetBrains Mono","Cascadia Code",Menlo,Consolas,monospace;font-size:12.5px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid}
+  .pill.ok{color:var(--ok);border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.08)}
+  .pill.warn{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+  .pill.bad{color:var(--bad);border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.08)}
+  .pill.info{color:var(--cyan);border-color:rgba(94,231,255,.35);background:rgba(94,231,255,.08)}
+  .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}
+  @media (prefers-reduced-motion:no-preference){ .pulse .dot{animation:p 1.6s ease-in-out infinite} @keyframes p{50%{opacity:.35}} }
+
+  /* sidebar */
+  .side{padding:18px 14px;display:flex;flex-direction:column;overflow:hidden}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 4px 6px}
+  .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;
+        background:linear-gradient(135deg,var(--cyan),var(--violet) 60%,var(--pink));color:#120d2e}
+  .brand b{font-size:15px}.brand small{display:block;color:var(--muted);font-size:11.5px}
+  .repo{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid var(--stroke)}
+  .repo .mono{color:var(--cyan)} .repo small{color:var(--muted)}
+  .btn-new{margin-top:12px;width:100%;padding:10px;border-radius:12px;border:1px solid rgba(94,231,255,.4);
+           background:linear-gradient(135deg,rgba(94,231,255,.22),rgba(167,139,250,.22));color:var(--text);font-weight:600;font-size:13.5px}
+  .run{display:flex;flex-direction:column;gap:4px;padding:10px 10px;border-radius:12px;border:1px solid transparent;margin-bottom:4px}
+  .run.active{background:rgba(255,255,255,.07);border-color:var(--stroke-2)}
+  .run .t{font-weight:550;font-size:13px}.run .m{display:flex;justify-content:space-between;color:var(--faint);font-size:11.5px}
+  .nav a{display:flex;justify-content:space-between;align-items:center;color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:10px;font-size:13px}
+  .nav a:hover{background:rgba(255,255,255,.05)}
+  .badge{background:var(--pink);color:#2a0a1d;font-weight:700;font-size:11px;padding:1px 7px;border-radius:999px}
+  .lock{color:var(--faint);font-size:11px}
+
+  /* center */
+  .main{display:flex;flex-direction:column;overflow:hidden}
+  .head{padding:16px 20px 14px;border-bottom:1px solid var(--stroke)}
+  .head .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .head h1{font-size:18px;font-weight:650}
+  .head .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .steps{display:flex;gap:6px;margin-top:14px}
+  .step{flex:1;padding:8px 10px;border-radius:10px;border:1px solid var(--stroke);background:rgba(0,0,0,.15);font-size:12px;color:var(--muted)}
+  .step b{display:block;color:var(--text);font-size:12.5px;font-weight:600}
+  .step.done{border-color:rgba(74,222,128,.35)} .step.done b::before{content:"✓ ";color:var(--ok)}
+  .step.now{border-color:rgba(251,191,36,.55);background:rgba(251,191,36,.08);box-shadow:0 0 0 3px rgba(251,191,36,.08)}
+  .step.now b::before{content:"● ";color:var(--warn)}
+  .feed{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+  .msg{display:flex;gap:12px;max-width:820px}
+  .av{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:700}
+  .av.opus{background:linear-gradient(135deg,#c4b5fd,#7c3aed);color:#1b0b3d}
+  .av.son{background:linear-gradient(135deg,#67e8f9,#0891b2);color:#062a33}
+  .av.you{background:rgba(255,255,255,.14);color:var(--text);font-size:10px}
+  .av.sys{background:rgba(0,0,0,.3);border:1px solid var(--stroke);color:var(--muted)}
+  .who{font-size:12px;color:var(--faint);margin-bottom:3px}.who b{color:var(--muted);font-weight:600}
+  .bubble{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid var(--stroke)}
+  .bubble.you{background:rgba(94,231,255,.10);border-color:rgba(94,231,255,.28)}
+  .card{padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.22);border:1px solid var(--stroke)}
+  .card h4{font-size:13px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .card ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+  .card li{display:flex;gap:8px;color:var(--muted)} .card li span:first-child{width:16px;flex:none}
+  .chk-ok{color:var(--ok)} .chk-bad{color:var(--bad)}
+  pre.err{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(251,113,133,.08);border:1px solid rgba(251,113,133,.25);color:#fecdd3;white-space:pre-wrap}
+  .typing{color:var(--muted);font-style:italic}
+  .composer{margin:0 20px 18px;display:flex;gap:10px;padding:10px;border-radius:16px;background:rgba(0,0,0,.25);border:1px solid var(--stroke-2)}
+  .composer input{flex:1;background:transparent;border:0;outline:0;color:var(--text);font-size:14px;padding:4px 6px}
+  .composer input::placeholder{color:var(--faint)}
+  .b{padding:8px 14px;border-radius:11px;border:1px solid var(--stroke-2);background:rgba(255,255,255,.06);color:var(--text);font-weight:600;font-size:13px}
+  .b.pri{border-color:rgba(94,231,255,.5);background:linear-gradient(135deg,rgba(94,231,255,.28),rgba(167,139,250,.28))}
+  .b.danger{border-color:rgba(251,113,133,.45);color:#fecdd3;background:rgba(251,113,133,.10)}
+
+  /* right */
+  .right{display:flex;flex-direction:column;gap:16px;overflow:auto}
+  .panel{padding:16px}
+  .panel h2{font-size:13px;font-weight:650;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .needs{border-color:rgba(244,114,182,.45);box-shadow:0 10px 40px rgba(5,3,20,.45),0 0 0 3px rgba(244,114,182,.10),inset 0 1px 0 rgba(255,255,255,.08)}
+  .needs p{color:var(--muted);font-size:12.5px;margin:6px 0 10px}
+  .cmd{padding:9px 11px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--stroke);color:#fde68a}
+  .actions{display:flex;gap:8px;margin-top:12px}
+  .kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:12.5px;color:var(--muted)}
+  .kv:last-child{border-bottom:0}.kv b{color:var(--text);font-weight:600}
+  .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--violet))}
+  .note{font-size:11px;color:var(--faint)}
+  .files .kv span:first-child{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .add{color:var(--ok)}.del{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- LEFT: navigation -->
+  <aside class="glass side">
+    <div class="brand"><div class="logo">ts</div><div><b>tsf</b><small>tiny software factory</small></div></div>
+    <div class="repo"><div class="mono">~/code/expense-cli</div><small>profile · <b style="color:var(--text)">python-feature</b> v3</small></div>
+    <button class="btn-new">＋ New run</button>
+
+    <h3>Runs</h3>
+    <div class="run active">
+      <span class="t">Add --month filter to summary</span>
+      <span class="m"><span class="pill warn pulse"><span class="dot"></span>repair 1/3</span><span>12 min</span></span>
+    </div>
+    <div class="run">
+      <span class="t">CSV parser: handle BOM</span>
+      <span class="m"><span class="pill info"><span class="dot"></span>awaiting commit</span><span>1 h</span></span>
+    </div>
+    <div class="run">
+      <span class="t">Totals rounding bug</span>
+      <span class="m"><span class="pill ok"><span class="dot"></span>landed</span><span>yesterday</span></span>
+    </div>
+    <div class="run">
+      <span class="t">Export to JSON</span>
+      <span class="m"><span class="pill bad"><span class="dot"></span>stopped · 3/3</span><span>2 d</span></span>
+    </div>
+
+    <h3>Factory</h3>
+    <nav class="nav">
+      <a href="#">Profiles &amp; prompts <span class="lock">editable</span></a>
+      <a href="#">Improvements <span class="badge">2</span></a>
+      <a href="#">Run history &amp; traces</a>
+      <a href="#">Guardrails <span class="lock">🔒 protected</span></a>
+    </nav>
+  </aside>
+
+  <!-- CENTER: run conversation + timeline -->
+  <main class="glass main">
+    <div class="head">
+      <div class="row">
+        <div>
+          <h1>Add <span class="mono" style="font-size:16px">--month</span> filter to expense summary</h1>
+          <div class="sub">run 2026-12-19-0942 · branch <span class="mono">tsf/add-month-filter</span> · worktree isolated</div>
+        </div>
+        <span class="pill warn pulse"><span class="dot"></span>Repairing — attempt 1 of 3</span>
+      </div>
+      <div class="steps">
+        <div class="step done"><b>Shape</b>Opus · 3 Qs</div>
+        <div class="step done"><b>Plan</b>approved 09:51</div>
+        <div class="step done"><b>Build</b>Sonnet</div>
+        <div class="step done"><b>Check</b>1 failed</div>
+        <div class="step now"><b>Repair</b>1 / 3</div>
+        <div class="step"><b>Review</b>Sonnet</div>
+        <div class="step"><b>Approve</b>you</div>
+      </div>
+    </div>
+
+    <div class="feed">
+      <div class="msg"><div class="av you">You</div><div>
+        <div class="who"><b>You</b> · 09:42</div>
+        <div class="bubble you">The summary command should accept <span class="mono">--month 2026-11</span> and only total that month.</div>
+      </div></div>
+
+      <div class="msg"><div class="av opus">O</div><div>
+        <div class="who"><b>Foreman</b> · Opus · 09:44</div>
+        <div class="bubble">Two sharp questions before I plan: should an invalid month exit with code 2 and a message, and should <span class="mono">--month</span> combine with the existing <span class="mono">--category</span> filter?</div>
+      </div></div>
+
+      <div class="msg"><div class="av opus">O</div><div style="flex:1">
+        <div class="who"><b>Foreman</b> · plan v2 · 09:50</div>
+        <div class="card">
+          <h4>Plan — acceptance criteria <span class="pill ok">approved by you 09:51</span></h4>
+          <ul>
+            <li><span class="chk-ok">✓</span><span><span class="mono">summary --month YYYY-MM</span> totals only that month</span></li>
+            <li><span class="chk-ok">✓</span><span>combines with <span class="mono">--category</span></span></li>
+            <li><span class="chk-ok">✓</span><span>invalid month → exit 2 + message</span></li>
+            <li><span class="chk-ok">✓</span><span>tests for all three; ruff + pyright clean</span></li>
+          </ul>
+        </div>
+      </div></div>
+
+      <div class="msg"><div class="av sys">⚙</div><div style="flex:1">
+        <div class="who"><b>Checks</b> · deterministic · 10:02</div>
+        <div class="card">
+          <h4>Check run #1 <span class="pill bad">1 failed</span></h4>
+          <ul>
+            <li><span class="chk-ok">✓</span><span>ruff — 0 issues</span></li>
+            <li><span class="chk-ok">✓</span><span>pyright — 0 errors</span></li>
+            <li><span class="chk-bad">✗</span><span>pytest — 13 passed, 1 failed</span></li>
+          </ul>
+          <pre class="err mono">FAILED tests/test_summary.py::test_invalid_month_exits_2
+  assert result.exit_code == 2  →  got 1</pre>
+        </div>
+      </div></div>
+
+      <div class="msg"><div class="av son">S</div><div>
+        <div class="who"><b>Repairer</b> · Sonnet · 10:03</div>
+        <div class="bubble"><span class="typing">Reading the failure… the month parser raises ValueError, which the CLI maps to exit 1. Adding a dedicated usage error →</span></div>
+      </div></div>
+    </div>
+
+    <div class="composer">
+      <input placeholder="Message the foreman — feedback, questions, or redirect the run…">
+      <button class="b danger">■ Interrupt</button>
+      <button class="b pri">Send</button>
+    </div>
+  </main>
+
+  <!-- RIGHT: decisions, checks, usage -->
+  <section class="right">
+    <div class="glass panel needs">
+      <h2>Needs you <span class="pill bad">permission</span></h2>
+      <div class="note">Repairer wants to run a command outside its allow-list:</div>
+      <div class="cmd mono" style="margin-top:8px">uv add python-dateutil</div>
+      <p>Installs a new dependency. Guardrail: installs always need approval.</p>
+      <div class="actions">
+        <button class="b">Deny</button>
+        <button class="b">Deny + tell why</button>
+        <button class="b pri">Allow once</button>
+      </div>
+    </div>
+
+    <div class="glass panel">
+      <h2>Usage this run <span class="note">estimate</span></h2>
+      <div class="kv"><span>Opus · shape + plan</span><b>41k tok</b></div>
+      <div class="kv"><span>Sonnet · build + repair</span><b>128k tok</b></div>
+      <div class="kv"><span>Haiku · summaries</span><b>9k tok</b></div>
+      <div class="bar"><i></i></div>
+      <div class="kv"><span>Estimated cost vs run cap</span><b>$0.76 / $2.00</b></div>
+      <div class="note">Plan limits are shared with claude.ai — check /usage for the 5-hour and weekly bars.</div>
+    </div>
+
+    <div class="glass panel files">
+      <h2>Changes <span class="note">worktree diff</span></h2>
+      <div class="kv"><span>src/expense/cli.py</span><b><span class="add">+24</span> <span class="del">−3</span></b></div>
+      <div class="kv"><span>src/expense/filters.py</span><b><span class="add">+31</span></b></div>
+      <div class="kv"><span>tests/test_summary.py</span><b><span class="add">+48</span></b></div>
+      <div class="actions"><button class="b">Open diff</button></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>
