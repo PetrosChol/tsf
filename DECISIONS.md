@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M4 (console UI) done; checkpoint awaiting review. Next: M5 proof — the first real run, on your WSL.**
+Status: **Phase 2 — M5 proof prepared; waiting for your go-ahead and the real run on your WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -280,3 +280,21 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
 - F-016 This Chromium returns a Promise from `scrollIntoView()`; an expression-bodied
   `useEffect(() => el.scrollIntoView())` handed it to React as a "cleanup" and crashed the page.
   Effects now always use block bodies. Found only by the browser e2e — unit tests could not.
+
+## M5 — proof run (2026-12-19)
+
+- D-057 The deliberate failing check is `changelog` in the sample's profile: the change must touch
+  `CHANGELOG.md` and leave a `- ` line under `## Unreleased`. The sample has no changelog, and no
+  prompt, plan template or `CLAUDE.md` says so, so a first build should fail it and the repairer
+  must act on the check's output alone. It is a generic house rule (not tied to the task) and is
+  not in `template/`. Agents can still read `.factory/profile.yaml`; if the foreman finds the rule
+  and plans for it, the first check run passes and the repair loop is not exercised. A second
+  run is then needed, which is why M5 budgets 1–2 runs.
+- D-058 The scripted `fix` now repairs both failures (exit code + changelog), so the fake demo,
+  API tests and e2e mirror the real proof: check run #1 `✗ tests ✓ lint ✗ changelog`, then one repair.
+- D-059 `docs/evidence/m5/collect.sh REPO [RUN_ID]` copies a run's record (report, trace, check
+  logs, diff, plan, review) and the commit stat into `docs/evidence/m5/`, with `$HOME`
+  replaced by `~`.
+- F-017 No computer is attached to this cloud session (Remote Control lists no folder), so the real
+  run is yours to start in your WSL terminal; this container must not make real calls (F-011).
+

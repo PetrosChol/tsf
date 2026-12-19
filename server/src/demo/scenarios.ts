@@ -125,12 +125,23 @@ const build = writeFiles(
   { "src/expense/cli.py": CLI, "tests/test_month.py": TESTS },
   "Added --month (parse_month + filter) and tests. (scripted: maps the usage error to exit 1 — a deliberate bug)",
 );
-const fix = edit(
+const fixExit = edit(
   "src/expense/cli.py",
   "return 1  # usage error",
   "return 2  # usage error",
   "Usage errors now exit 2, per CLAUDE.md.",
 );
+// The sample profile's changelog check is a house rule no prompt mentions (the M5 proof):
+// the scripted build misses it too, and the repair adds the entry the check's output asks for.
+const fixChangelog = writeFiles(
+  { "CHANGELOG.md": "# Changelog\n\n## Unreleased\n\n- summary: new `--month YYYY-MM` option\n" },
+  "Added the CHANGELOG.md entry the changelog check asks for.",
+);
+const fix: FakeStep = async (req, env) => {
+  const a = await fixExit(req, env);
+  const b = await fixChangelog(req, env);
+  return { text: `${a.text} ${b.text}` };
+};
 const noop = writeFiles(
   { "NOTES.md": "Tried something that does not address the failure.\n" },
   "Scripted: an unhelpful repair.",
@@ -182,7 +193,7 @@ export function fakeAgent(scenario: string, o: { approver?: Approver; delayMs?: 
     reviewer: [() => ({ structured: { verdict: "pass", findings: [] } })],
     summarizer: [
       () => ({
-        text: "Scripted summary: --month was added; the first check run caught a wrong exit code, one repair fixed it.",
+        text: "Scripted summary: --month was added; the first check run caught a wrong exit code and a missing changelog entry, one repair fixed both.",
       }),
     ],
     ...chosen,

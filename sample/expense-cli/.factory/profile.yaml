@@ -51,6 +51,17 @@ sandbox:
 checks:
   - { name: tests, cmd: "uv run --frozen pytest -q", timeoutSec: 300 }
   - { name: lint,  cmd: "uv run --frozen ruff check .", timeoutSec: 120 }
+  # Proof check (M5): a house rule that no prompt and no CLAUDE.md mentions, so a first build
+  # fails it and the repairer must fix it from this check's output alone. Not in the template.
+  - name: changelog
+    timeoutSec: 30
+    cmd: >-
+      if git status --porcelain -- CHANGELOG.md | grep -q .
+      && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md;
+      then echo "changelog: ok";
+      else echo "changelog: this change has no entry in CHANGELOG.md. House rule: every change
+      adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is
+      missing), for example '- summary: new --flag option'."; exit 1; fi
 
 checkEnv:
   PYTHONDONTWRITEBYTECODE: "1"   # never let stale .pyc mask a fresh edit

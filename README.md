@@ -13,7 +13,8 @@ Every decision: [`DECISIONS.md`](DECISIONS.md).
 | M2 real agents (Agent SDK) + guard | **built**, verified without a model — see [`docs/evidence/m2/`](docs/evidence/m2/); first real run moved to M5 |
 | M3 backend API (REST + SSE, token, approvals queue) | **done** — [`docs/API.md`](docs/API.md), [`docs/evidence/m3/`](docs/evidence/m3/) |
 | M4 console UI (Vite + React, glass) | **done** — screenshots in [`docs/evidence/m4/`](docs/evidence/m4/) |
-| M5 proof (first real run) · M6 liquid loop | planned |
+| M5 proof (first real run) | **prepared**, waiting for your run on WSL — [steps below](#m5-the-proof-run-your-wsl-real-usage) |
+| M6 liquid loop | planned |
 
 ## Try M1 (zero usage — no model is called)
 
@@ -62,6 +63,32 @@ runs real agents on your subscription. API reference: [`docs/API.md`](docs/API.m
 
 Browser test (Playwright drives a whole run): `npm run build && npm run e2e`
 (needs a Chromium for Playwright; elsewhere run `npx playwright install chromium` once).
+
+## M5: the proof run (your WSL, real usage)
+
+The sample's profile has one extra check, `changelog`, that no prompt and no `CLAUDE.md`
+mentions: every change must add a line under `## Unreleased` in `CHANGELOG.md`. So the first
+check run should fail it, and the repairer has to fix it from the check's output alone. That
+is the deliberate failing check (`npm run demo -- repair` shows the same shape with no usage).
+
+```bash
+sudo apt-get install bubblewrap socat          # once: the Bash sandbox
+claude                                         # once, if needed: sign in with your Pro account; /usage shows your limits
+git fetch origin claude/ecstatic-bohr-31f62j && git checkout claude/ecstatic-bohr-31f62j
+npm install && npm run build
+npm run tsf -- init-sample ~/code/expense-cli
+npm run tsf -- preflight --repo ~/code/expense-cli
+npm run tsf -- serve --repo ~/code/expense-cli
+```
+
+Open the printed link, choose **New run**, give it
+`The summary command should accept --month 2026-11 and only total that month.`, tick the
+$3.00 cap, then answer, approve the plan, and approve the commit when the report looks right.
+Check `/usage` in `claude` before and after. Then copy the record into the repo:
+
+```bash
+docs/evidence/m5/collect.sh ~/code/expense-cli
+```
 
 ## Layout
 
