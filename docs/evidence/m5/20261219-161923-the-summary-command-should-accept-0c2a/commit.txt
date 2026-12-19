@@ -1,0 +1,22 @@
+commit fcce91287f95e133c4b68dea4f7ab18053cf3d4b
+Author: petroschol <petroschol123@gmail.com>
+Date:   Sat Dec 19 15:31:05 2026 +0100
+
+    expense-cli: initial
+
+ .factory/lessons.md            |   2 +
+ .factory/profile.yaml          |  72 +++++++++++++++++++++++++++
+ .factory/prompts/builder.md    |  14 ++++++
+ .factory/prompts/foreman.md    |  17 +++++++
+ .factory/prompts/repairer.md   |  12 +++++
+ .factory/prompts/reviewer.md   |  12 +++++
+ .factory/prompts/summarizer.md |   3 ++
+ .gitignore                     |   5 ++
+ CLAUDE.md                      |   6 +++
+ pyproject.toml                 |  23 +++++++++
+ src/expense/__init__.py        |   1 +
+ src/expense/cli.py             |  46 ++++++++++++++++++
+ tests/conftest.py              |  17 +++++++
+ tests/test_summary.py          |  11 +++++
+ uv.lock                        | 108 +++++++++++++++++++++++++++++++++++++++++
+ 15 files changed, 349 insertions(+)

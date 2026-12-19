@@ -1,0 +1,15 @@
+{
+  "verdict": "pass",
+  "findings": [
+    {
+      "criterion": 4,
+      "severity": "note",
+      "detail": "argparse formats ArgumentTypeError as 'argument --month: invalid month ...', so stderr contains '--month' and exits 2 before any stdout output. This matches the criterion."
+    },
+    {
+      "criterion": 6,
+      "severity": "note",
+      "detail": "The new tests cover criteria 0-4, and the existing tests cover criterion 5. Tests and lint passed in the factory run."
+    }
+  ]
+}

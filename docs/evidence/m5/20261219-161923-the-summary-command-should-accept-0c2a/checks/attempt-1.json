@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "results": [
+    {
+      "name": "tests",
+      "cmd": "uv run --frozen pytest -q",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 1680,
+      "outputTail": "..........                                                               [100%]\n10 passed in 0.06s\n"
+    },
+    {
+      "name": "lint",
+      "cmd": "uv run --frozen ruff check .",
+      "exitCode": 1,
+      "timedOut": false,
+      "passed": false,
+      "durationMs": 286,
+      "outputTail": "E501 Line too long (104 > 100)\n --> src/expense/cli.py:1:101\n  |\n1 | \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n  |                                                                                                     ^^^^\n2 |\n3 | from __future__ import annotations\n  |\n\nFound 1 error.\n"
+    },
+    {
+      "name": "changelog",
+      "cmd": "if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi",
+      "exitCode": 1,
+      "timedOut": false,
+      "passed": false,
+      "durationMs": 15,
+      "outputTail": "changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\n"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "name": "deps",
+      "cmd": "uv sync --frozen",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 1016,
+      "outputTail": "Using CPython 3.14.8\nCreating virtual environment at: .venv\nInstalled 6 packages in 340ms\n + iniconfig==2.3.1\n + packaging==26.4\n + pluggy==1.7.0\n + pygments==2.21.0\n + pytest==9.2.0\n + ruff==0.17.8\n"
+    }
+  ]
+}

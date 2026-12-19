@@ -1,0 +1,123 @@
+{
+  "id": "20261219-161923-the-summary-command-should-accept-0c2a",
+  "task": "The summary command should accept --month 2026-11 and only total that month.",
+  "repo": "~/code/expense-cli",
+  "profile": {
+    "name": "python-feature",
+    "version": 1
+  },
+  "baseSha": "fcce91287f95e133c4b68dea4f7ab18053cf3d4b",
+  "branch": "tsf/20261219-161923-the-summary-command-should-accept-0c2a",
+  "worktree": "~/.tsf/worktrees/expense-cli-12a9ab5f/20261219-161923-the-summary-command-should-accept-0c2a",
+  "createdAt": "2026-12-19T15:19:23.124Z",
+  "updatedAt": "2026-12-19T16:41:29.860Z",
+  "state": "closed",
+  "conversation": [
+    {
+      "from": "you",
+      "text": "The summary command should accept --month 2026-11 and only total that month.",
+      "at": "2026-12-19T15:19:23.124Z"
+    },
+    {
+      "from": "foreman",
+      "text": "Plan proposed: Add --month YYYY-MM filter to the summary command",
+      "at": "2026-12-19T15:19:43.671Z"
+    }
+  ],
+  "questionRounds": 0,
+  "checkAttempts": 2,
+  "repairAttempts": 1,
+  "sessions": {
+    "foreman": "610824b9-17a8-47bf-85fc-14de1f351e8d",
+    "builder": "8dd5b847-2d21-49b0-944e-29d810ba7cbc",
+    "repairer": "ced65e00-3742-4040-a60b-23e01706bb1e",
+    "reviewer": "f0475a1c-841e-47a0-8b73-1b134f96fe96",
+    "summarizer": "6cb0279d-5cf4-416b-aa3a-0750769e6554"
+  },
+  "usage": {
+    "totalUsd": 0.25459835000000003,
+    "byRole": {
+      "foreman": 0.062125799999999995,
+      "builder": 0.11041329999999999,
+      "repairer": 0.0584382,
+      "reviewer": 0.022074800000000002,
+      "summarizer": 0.00154625
+    },
+    "byModel": {
+      "claude-haiku-5-5": {
+        "inputTokens": 13271,
+        "outputTokens": 1144,
+        "cacheReadInputTokens": 3405,
+        "cacheCreationInputTokens": 3380,
+        "costUsd": 0.00260915
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1631,
+        "cacheReadInputTokens": 22240,
+        "cacheCreationInputTokens": 3112,
+        "costUsd": 0.061988
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 18,
+        "outputTokens": 4334,
+        "cacheReadInputTokens": 106932,
+        "cacheCreationInputTokens": 33983,
+        "costUsd": 0.1900012
+      }
+    },
+    "fake": false
+  },
+  "plan": {
+    "title": "Add --month YYYY-MM filter to the summary command",
+    "summary": "Add an optional `--month` argument to the `summary` subparser in `build_parser()` (`src/expense/cli.py`). It is validated by an argparse `type=` function that accepts only `YYYY-MM` with a month from 01 to 12, matching the regex `^\\d{4}-(0[1-9]|1[0-2])$`. Anything else raises `argparse.ArgumentTypeError`, so argparse prints the error to stderr and exits with code 2, as the project's convention requires. Extend `summarize(rows, category=None, month=None)` so it skips any row where `row[\"date\"][:7] != month`, using the ISO `YYYY-MM-DD` dates already in the CSV. `main()` passes `args.month` through. `--month` and `--category` work together. A month with no matching rows prints `0.00` and exits 0. Update the module docstring to show the new flag. Add tests to `tests/test_summary.py` using the existing `expenses` fixture in `tests/conftest.py`.",
+    "acceptanceCriteria": [
+      "`main([\"summary\", FILE, \"--month\", \"2026-11\"])` returns 0 and prints `53.00` (8.25 + 40.00 + 4.75 from the fixture)",
+      "`main([\"summary\", FILE, \"--month\", \"2026-10\"])` returns 0 and prints `12.50`",
+      "`main([\"summary\", FILE, \"--month\", \"2026-11\", \"--category\", \"food\"])` returns 0 and prints `13.00`",
+      "`main([\"summary\", FILE, \"--month\", \"2026-12\"])` (no matching rows) returns 0 and prints `0.00`",
+      "`main([\"summary\", FILE, \"--month\", X])` for X in `2026-13`, `2026-1`, `11-2026`, `2026/11` raises SystemExit with code 2 and writes a message containing `--month` to stderr; nothing is printed to stdout",
+      "The existing behaviour without `--month` is unchanged: `summary FILE` prints `65.50` and `--category food` prints `25.50`",
+      "New tests in `tests/test_summary.py` cover all of the above; `uv run pytest -q` and `uv run ruff check .` both pass"
+    ],
+    "filesLikelyTouched": [
+      "src/expense/cli.py",
+      "tests/test_summary.py"
+    ],
+    "outOfScope": [
+      "Date ranges (e.g. --from/--to) or filtering by year only",
+      "Per-month breakdown output",
+      "Handling CSV rows with malformed or non-ISO dates (they won't match any month and are skipped)",
+      "Changing how a missing or unreadable CSV file is handled"
+    ]
+  },
+  "planApproval": {
+    "actor": "you",
+    "via": "tsf console",
+    "at": "2026-12-19T15:19:46.738Z"
+  },
+  "setupDone": true,
+  "lastFailure": {
+    "source": "checks",
+    "summary": "2 of 3 checks failed: lint, changelog",
+    "detail": "### lint — `uv run --frozen ruff check .` → exit 1\nE501 Line too long (104 > 100)\n --> src/expense/cli.py:1:101\n  |\n1 | \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n  |                                                                                                     ^^^^\n2 |\n3 | from __future__ import annotations\n  |\n\nFound 1 error.\n\n\n### changelog — `if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi` → exit 1\nchangelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\n"
+  },
+  "review": {
+    "verdict": "pass",
+    "findings": [
+      {
+        "criterion": 4,
+        "severity": "note",
+        "detail": "argparse formats ArgumentTypeError as 'argument --month: invalid month ...', so stderr contains '--month' and exits 2 before any stdout output. This matches the criterion."
+      },
+      {
+        "criterion": 6,
+        "severity": "note",
+        "detail": "The new tests cover criteria 0-4, and the existing tests cover criterion 5. Tests and lint passed in the factory run."
+      }
+    ]
+  },
+  "diffHash": "bd9e70c8d3a426a3ad5fb7cd8658eb327d08890ad29688c93afd3470bb19a7d1",
+  "narrative": "The run added an optional `--month YYYY-MM` filter to the summary command, following a plan you approved. The first attempt failed the lint and changelog checks, and a repair pass followed; the second attempt passed tests, lint, and changelog, and the review round passed. The agents' own `uv run` commands failed four times with \"uv: command not found,\" so the factory ran the checks. The run is in the Reporting state, and you need to decide whether to accept the changes to `CHANGELOG.md`, `src/expense/cli.py`, and `tests/test_summary.py`, since the facts don't record a merge step.",
+  "stopReason": "you rejected the result: rejected from the console"
+}

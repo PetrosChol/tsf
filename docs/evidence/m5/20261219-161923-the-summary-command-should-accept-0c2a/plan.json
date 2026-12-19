@@ -1,0 +1,23 @@
+{
+  "title": "Add --month YYYY-MM filter to the summary command",
+  "summary": "Add an optional `--month` argument to the `summary` subparser in `build_parser()` (`src/expense/cli.py`). It is validated by an argparse `type=` function that accepts only `YYYY-MM` with a month from 01 to 12, matching the regex `^\\d{4}-(0[1-9]|1[0-2])$`. Anything else raises `argparse.ArgumentTypeError`, so argparse prints the error to stderr and exits with code 2, as the project's convention requires. Extend `summarize(rows, category=None, month=None)` so it skips any row where `row[\"date\"][:7] != month`, using the ISO `YYYY-MM-DD` dates already in the CSV. `main()` passes `args.month` through. `--month` and `--category` work together. A month with no matching rows prints `0.00` and exits 0. Update the module docstring to show the new flag. Add tests to `tests/test_summary.py` using the existing `expenses` fixture in `tests/conftest.py`.",
+  "acceptanceCriteria": [
+    "`main([\"summary\", FILE, \"--month\", \"2026-11\"])` returns 0 and prints `53.00` (8.25 + 40.00 + 4.75 from the fixture)",
+    "`main([\"summary\", FILE, \"--month\", \"2026-10\"])` returns 0 and prints `12.50`",
+    "`main([\"summary\", FILE, \"--month\", \"2026-11\", \"--category\", \"food\"])` returns 0 and prints `13.00`",
+    "`main([\"summary\", FILE, \"--month\", \"2026-12\"])` (no matching rows) returns 0 and prints `0.00`",
+    "`main([\"summary\", FILE, \"--month\", X])` for X in `2026-13`, `2026-1`, `11-2026`, `2026/11` raises SystemExit with code 2 and writes a message containing `--month` to stderr; nothing is printed to stdout",
+    "The existing behaviour without `--month` is unchanged: `summary FILE` prints `65.50` and `--category food` prints `25.50`",
+    "New tests in `tests/test_summary.py` cover all of the above; `uv run pytest -q` and `uv run ruff check .` both pass"
+  ],
+  "filesLikelyTouched": [
+    "src/expense/cli.py",
+    "tests/test_summary.py"
+  ],
+  "outOfScope": [
+    "Date ranges (e.g. --from/--to) or filtering by year only",
+    "Per-month breakdown output",
+    "Handling CSV rows with malformed or non-ISO dates (they won't match any month and are skipped)",
+    "Changing how a missing or unreadable CSV file is handled"
+  ]
+}
