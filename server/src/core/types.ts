@@ -118,7 +118,7 @@ export interface RateLimit {
   resetsAt?: number; // epoch seconds
 }
 
-export type AgentStatus = "ok" | "error" | "budget" | "usage_limit" | "interrupted";
+export type AgentStatus = "ok" | "error" | "budget" | "usage_limit" | "model_unavailable" | "interrupted";
 
 export interface AgentResponse {
   status: AgentStatus;

@@ -208,6 +208,25 @@ describe("run state machine (fake agent)", () => {
     expect(r.state).toBe("awaiting_land");
   });
 
+  it("an unavailable Opus falls back to Sonnet; an API error stops at once with its message", async () => {
+    const a = await setup({
+      foreman: [() => ({ status: "model_unavailable", error: "model_not_found: x" }), givePlan],
+    });
+    let r = await a.runner.advance(a.run.id);
+    expect(r.state).toBe("plan_proposed");
+    expect(readEvents(runDir(r.repo, r.id)).find((e) => e.kind === "model_fallback")).toMatchObject({
+      to: "sonnet",
+      reason: "model unavailable",
+    });
+    const b = await setup({
+      foreman: [() => ({ status: "error", error: "authentication_failed: Not logged in" })],
+    });
+    r = await b.runner.advance(b.run.id);
+    expect(r.state).toBe("stopped");
+    expect(r.stopReason).toBe("foreman: agent error: authentication_failed: Not logged in");
+    expect(b.agent.calls).toHaveLength(1); // no blind retries of a hard error
+  });
+
   it("invalid structured output is retried with a correction, then stops", async () => {
     const { runner, run, agent } = await setup({ foreman: [() => ({ structured: { kind: "nonsense" } })] });
     const r = await runner.advance(run.id);

@@ -150,6 +150,20 @@ function summarize(input: unknown): string {
   return s.length > 300 ? `${s.slice(0, 300)}…` : s;
 }
 
+const HINTS: Record<string, string> = {
+  authentication_failed: "tsf's agents are not signed in: run `claude`, then /login with your Pro account",
+  oauth_org_not_allowed: "this login's organization does not allow Claude Code",
+  billing_error: "the account has a billing problem; check claude.ai settings",
+  model_not_found: "this model is not available to your account",
+};
+
+/** One line for the run's stop reason: the CLI's error kind, its own words, and what to do. */
+export function explainApiError(kind: string | undefined, text: string): string {
+  const said = text.trim().replace(/\s+/g, " ").slice(0, 300) || "no message";
+  const hint = kind ? HINTS[kind] : undefined;
+  return `${kind ?? "api error"}: ${said}${hint ? ` (${hint})` : ""}`;
+}
+
 const emptyUsage = (): CallUsage => ({ costUsd: 0, models: {}, turns: 0, durationMs: 0, fake: false });
 
 export class SdkAgent implements Agent {
@@ -170,6 +184,7 @@ export class SdkAgent implements Agent {
     let limited = false;
     let sessionId: string | undefined;
     let lastText = "";
+    let apiError: string | undefined; // the CLI's error kind, e.g. authentication_failed
     try {
       for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort) })) {
         if ("session_id" in m && m.session_id) sessionId = m.session_id;
@@ -194,6 +209,7 @@ export class SdkAgent implements Agent {
             break;
           }
           case "assistant": {
+            if (m.error) apiError = m.error;
             if (m.error === "rate_limit") limited = true;
             for (const block of m.message.content) {
               if (block.type === "text") lastText = block.text;
@@ -221,7 +237,9 @@ export class SdkAgent implements Agent {
                 ]),
               ),
             };
-            if (m.subtype === "success") {
+            // "success" means the turn ended, not that it worked: with is_error the result
+            // text is the API error (not signed in, model unavailable, …). Found in M5's first run.
+            if (m.subtype === "success" && !m.is_error) {
               return {
                 status: "ok",
                 text: m.result,
@@ -234,15 +252,19 @@ export class SdkAgent implements Agent {
             const status: AgentStatus =
               m.subtype === "error_max_budget_usd"
                 ? "budget"
-                : limited
+                : limited || apiError === "rate_limit"
                   ? "usage_limit"
-                  : abort.signal.aborted
-                    ? "interrupted"
-                    : "error";
+                  : apiError === "model_not_found"
+                    ? "model_unavailable"
+                    : abort.signal.aborted
+                      ? "interrupted"
+                      : "error";
             const error =
-              m.subtype === "error_max_turns"
-                ? `max turns (${req.maxTurns}) reached`
-                : m.errors.join("; ") || m.subtype;
+              m.subtype === "success"
+                ? explainApiError(apiError, m.result)
+                : m.subtype === "error_max_turns"
+                  ? `max turns (${req.maxTurns}) reached`
+                  : m.errors.join("; ") || m.subtype;
             return { status, text: lastText, usage, sessionId, rateLimits, error };
           }
         }

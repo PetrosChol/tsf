@@ -8,6 +8,7 @@ export interface FakeReply {
   text?: string;
   structured?: unknown;
   status?: AgentStatus;
+  error?: string;
   costUsd?: number;
 }
 export interface FakeEnv {
@@ -69,6 +70,7 @@ export class FakeAgent implements Agent {
       status: reply.status ?? "ok",
       text: reply.text ?? "",
       ...(reply.status === "interrupted" ? { error: "interrupted by you" } : {}),
+      ...(reply.error ? { error: reply.error } : {}),
       structured: reply.structured,
       sessionId: `fake-${req.role}-${req.runId}`,
       usage: {

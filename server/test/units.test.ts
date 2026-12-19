@@ -15,8 +15,15 @@ describe("scrubbedEnv", () => {
       UV_CACHE_DIR: "/c",
       UV_INDEX_PASSWORD: "x",
       RANDOM: "x",
+      CLAUDE_CONFIG_DIR: "/h/.config/claude",
+      CLAUDE_CODE_OAUTH_TOKEN: "x",
     });
-    expect(env).toEqual({ PATH: "/bin", HOME: "/h", UV_CACHE_DIR: "/c" });
+    expect(env).toEqual({
+      PATH: "/bin",
+      HOME: "/h",
+      UV_CACHE_DIR: "/c",
+      CLAUDE_CONFIG_DIR: "/h/.config/claude",
+    });
   });
 });
 

@@ -17,6 +17,11 @@ const ALLOW: RegExp[] = [
   /^REQUESTS_CA_BUNDLE$/,
   /^NODE_EXTRA_CA_CERTS$/,
   /^UV_[A-Z_]+$/,
+  // Where Claude Code keeps your login and config. Paths, not secrets: without them a moved
+  // config dir looks "not signed in" to tsf's agents even though `claude` works (M5).
+  /^CLAUDE_CONFIG_DIR$/,
+  /^XDG_(CONFIG|DATA|CACHE|STATE)_HOME$/,
+  /^XDG_RUNTIME_DIR$/,
 ];
 const NEVER = /TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|API_?KEY|PRIVATE|^TSF_/i;
 

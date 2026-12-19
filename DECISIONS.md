@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5 proof prepared; waiting for your go-ahead and the real run on your WSL.**
+Status: **Phase 2 — M5: first real run stopped on an adapter bug (F-018), fixed; waiting for a re-run on your WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -297,4 +297,19 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   replaced by `~`.
 - F-017 No computer is attached to this cloud session (Remote Control lists no folder), so the real
   run is yours to start in your WSL terminal; this container must not make real calls (F-011).
+- F-018 First real run (your WSL, 15:32): the foreman "did not fit the schema" three times in one
+  minute at $0.00 and the run stopped. Cause in tsf: Claude Code ends a failed turn with
+  `subtype: "success"` plus `is_error: true`, the error text in `result` and the kind
+  (`authentication_failed`, `rate_limit`, `model_not_found`, …) on the assistant message. The
+  adapter read only `subtype`, so the API error became "no structured output" and was retried
+  blind. The M2 probes could not show this: here the network proxy authenticates every call (F-011).
+- D-060 The adapter now maps `is_error`: rate limit → `usage_limit` (Opus → Sonnet fallback, else
+  pause), `model_not_found` → new `model_unavailable` (same fallback, else stop), anything else →
+  stop at once with the CLI's own words and a hint (e.g. "run `claude`, then /login"). The trace
+  keeps the first 500 characters of any output that fails its schema.
+- D-061 `CLAUDE_CONFIG_DIR` and the XDG base-dir variables now pass the env allowlist: the
+  preflight looked for your login there, but agents never saw it. `CLAUDE_CODE_OAUTH_TOKEN` still
+  does not pass (it is a secret): sign in with `claude` → /login, not a token variable.
+- D-062 Considered and dropped: a zero-usage login probe via the SDK's `accountInfo()`. With an
+  empty home and no network it still answered "Claude subscription", so it cannot prove a login.
 

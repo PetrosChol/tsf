@@ -518,12 +518,17 @@ export class Runner {
         );
         return null;
       }
-      if (res.status === "usage_limit") {
+      if (res.status === "usage_limit" || res.status === "model_unavailable") {
         const fb = role === "foreman" ? profile.models.foremanFallback : undefined;
         if (fb && model !== fb) {
-          trace.event("model_fallback", { role, from: model, to: fb, reason: "usage limit" });
+          const reason = res.status === "usage_limit" ? "usage limit" : "model unavailable";
+          trace.event("model_fallback", { role, from: model, to: fb, reason });
           model = fb;
           continue;
+        }
+        if (res.status === "model_unavailable") {
+          this.halt(ctx, "stopped", `${role}: ${res.error ?? `model ${model} unavailable`}`);
+          return null;
         }
         if (opts.soft) return null;
         this.halt(ctx, "paused", `usage limit reached during ${role}; resume when your limits reset`);
@@ -549,7 +554,7 @@ export class Runner {
       note =
         rejected ??
         `Your output did not match the required schema: ${parsed.error?.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`;
-      trace.event("invalid_output", { role, note });
+      trace.event("invalid_output", { role, note, got: res.text.slice(0, 500) });
     }
     if (opts.soft) return null;
     this.halt(ctx, "stopped", `${role} did not produce valid output after retries`);

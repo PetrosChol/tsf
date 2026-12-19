@@ -178,6 +178,47 @@ describe("SdkAgent result mapping", () => {
     expect(r.status).toBe("usage_limit");
     expect(r.rateLimits?.[0]).toMatchObject({ type: "five_hour", utilization: 1 });
   });
+  // M5's first real run: the CLI ended the turn with subtype "success" + is_error, cost $0,
+  // no structured output. It must stop with the CLI's own words, not "did not fit the schema".
+  const apiErr = (kind: string) =>
+    ({
+      type: "assistant",
+      error: kind,
+      message: { content: [{ type: "text", text: "Not logged in · Please run /login" }] },
+      session_id: "s",
+    }) as unknown as SDKMessage;
+  it("success with is_error → error that carries the CLI's message and a hint", async () => {
+    const r = await new SdkAgent({
+      query: stub([
+        apiErr("authentication_failed"),
+        result({ is_error: true, result: "Not logged in · Please run /login", total_cost_usd: 0 }),
+      ]),
+    }).call(req("foreman"));
+    expect(r.status).toBe("error");
+    expect(r.error).toContain("authentication_failed: Not logged in · Please run /login");
+    expect(r.error).toContain("/login with your Pro account");
+    expect(r.structured).toBeUndefined();
+  });
+  it("is_error from a rate limit → usage_limit; from a missing model → model_unavailable", async () => {
+    const limit = await new SdkAgent({
+      query: stub([apiErr("rate_limit"), result({ is_error: true, result: "limit reached" })]),
+    }).call(req("foreman"));
+    expect(limit.status).toBe("usage_limit");
+    const missing = await new SdkAgent({
+      query: stub([apiErr("model_not_found"), result({ is_error: true, result: "no such model" })]),
+    }).call(req("foreman"));
+    expect(missing).toMatchObject({ status: "model_unavailable" });
+    expect(missing.error).toContain("model_not_found: no such model");
+  });
+  it("a rejected rate-limit event does not undo a turn that succeeded", async () => {
+    const rl = {
+      type: "rate_limit_event",
+      rate_limit_info: { status: "rejected", rateLimitType: "five_hour", utilization: 1 },
+      session_id: "s",
+    } as unknown as SDKMessage;
+    const r = await new SdkAgent({ query: stub([rl, result({ is_error: false })]) }).call(req("foreman"));
+    expect(r.status).toBe("ok");
+  });
   it("a thrown error is an error, not a crash", async () => {
     const boom = async function* () {
       yield* [];
