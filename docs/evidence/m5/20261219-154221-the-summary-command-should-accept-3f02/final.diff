@@ -1,0 +1,136 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+new file mode 100644
+index 0000000..b9503ad
+--- /dev/null
++++ b/CHANGELOG.md
+@@ -0,0 +1,5 @@
++# Changelog
++
++## Unreleased
++
++- summary: new --month YYYY-MM option
+diff --git a/src/expense/cli.py b/src/expense/cli.py
+index fe692e1..b7aed42 100644
+--- a/src/expense/cli.py
++++ b/src/expense/cli.py
+@@ -1,11 +1,16 @@
+-"""Command-line entry point: `python -m expense.cli summary FILE [--category CAT]`."""
++"""Command-line entry point.
++
++Usage: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`
++"""
+ 
+ from __future__ import annotations
+ 
+ import argparse
+ import csv
++import re
+ import sys
+ from collections.abc import Sequence
++from datetime import datetime
+ from decimal import Decimal
+ from pathlib import Path
+ 
+@@ -15,11 +20,29 @@ def load_rows(path: Path) -> list[dict[str, str]]:
+         return list(csv.DictReader(fh))
+ 
+ 
+-def summarize(rows: list[dict[str, str]], category: str | None = None) -> Decimal:
++def month_arg(value: str) -> str:
++    """argparse type: accept exactly YYYY-MM (month 01-12)."""
++    if re.fullmatch(r"\d{4}-\d{2}", value):
++        try:
++            datetime.strptime(value, "%Y-%m")
++        except ValueError:
++            pass
++        else:
++            return value
++    raise argparse.ArgumentTypeError(f"invalid month {value!r}, expected YYYY-MM")
++
++
++def summarize(
++    rows: list[dict[str, str]],
++    category: str | None = None,
++    month: str | None = None,
++) -> Decimal:
+     total = Decimal("0")
+     for row in rows:
+         if category is not None and row["category"] != category:
+             continue
++        if month is not None and row["date"][:7] != month:
++            continue
+         total += Decimal(row["amount"])
+     return total
+ 
+@@ -30,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
+     summary = sub.add_parser("summary", help="total the amounts in a CSV file")
+     summary.add_argument("file", type=Path)
+     summary.add_argument("--category", default=None)
++    summary.add_argument("--month", type=month_arg, default=None, metavar="YYYY-MM")
+     return parser
+ 
+ 
+@@ -37,7 +61,7 @@ def main(argv: Sequence[str] | None = None) -> int:
+     args = build_parser().parse_args(argv)
+     if args.command == "summary":
+         rows = load_rows(args.file)
+-        print(f"{summarize(rows, args.category):.2f}")
++        print(f"{summarize(rows, args.category, args.month):.2f}")
+         return 0
+     return 1
+ 
+diff --git a/tests/test_summary.py b/tests/test_summary.py
+index 82b093f..78f4a09 100644
+--- a/tests/test_summary.py
++++ b/tests/test_summary.py
+@@ -1,4 +1,8 @@
+-from expense.cli import main
++from decimal import Decimal
++
++import pytest
++
++from expense.cli import load_rows, main, summarize
+ 
+ 
+ def test_total_all(expenses, capsys):
+@@ -9,3 +13,40 @@ def test_total_all(expenses, capsys):
+ def test_total_by_category(expenses, capsys):
+     assert main(["summary", str(expenses), "--category", "food"]) == 0
+     assert capsys.readouterr().out.strip() == "25.50"
++
++
++def test_month_november(expenses, capsys):
++    assert main(["summary", str(expenses), "--month", "2026-11"]) == 0
++    assert capsys.readouterr().out.strip() == "53.00"
++
++
++def test_month_october(expenses, capsys):
++    assert main(["summary", str(expenses), "--month", "2026-10"]) == 0
++    assert capsys.readouterr().out.strip() == "12.50"
++
++
++def test_month_and_category(expenses, capsys):
++    argv = ["summary", str(expenses), "--month", "2026-11", "--category", "food"]
++    assert main(argv) == 0
++    assert capsys.readouterr().out.strip() == "13.00"
++
++
++def test_month_no_match(expenses, capsys):
++    assert main(["summary", str(expenses), "--month", "2025-01"]) == 0
++    assert capsys.readouterr().out.strip() == "0.00"
++
++
++@pytest.mark.parametrize("bad", ["2026-13", "2026-1", "nov", "2026/11"])
++def test_month_invalid(expenses, capsys, bad):
++    with pytest.raises(SystemExit) as exc:
++        main(["summary", str(expenses), "--month", bad])
++    assert exc.value.code == 2
++    captured = capsys.readouterr()
++    assert captured.out == ""
++    assert "--month" in captured.err
++    assert "YYYY-MM" in captured.err
++
++
++def test_summarize_month_direct(expenses):
++    rows = load_rows(expenses)
++    assert summarize(rows, month="2026-11") == Decimal("53.00")

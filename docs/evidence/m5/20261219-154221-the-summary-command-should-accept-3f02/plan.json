@@ -1,0 +1,23 @@
+{
+  "title": "Add --month YYYY-MM filter to the summary command",
+  "summary": "Add an optional `--month YYYY-MM` argument to the `summary` subparser in `src/expense/cli.py` (`build_parser`). Validate it with an argparse `type=` function that requires exactly the form `YYYY-MM` (4-digit year, month 01–12, e.g. via `datetime.strptime(value, \"%Y-%m\")` plus a regex `^\\d{4}-\\d{2}$` so `2026-1` is rejected) and raises `argparse.ArgumentTypeError` otherwise. argparse then exits with code 2 and prints the message on stderr, which matches the project's convention for usage errors. Extend `summarize(rows, category=None, month=None)` so that when `month` is set it skips rows whose `row[\"date\"][:7] != month`. The filter combines with `--category` using AND. Pass `args.month` through in `main`. Update the module docstring's usage line. Add tests in `tests/test_summary.py` that use the existing `expenses` fixture from `tests/conftest.py`. Its November rows are 8.25, 40.00 and 4.75, and its October row is 12.50.",
+  "acceptanceCriteria": [
+    "`main([\"summary\", FILE, \"--month\", \"2026-11\"])` with the conftest fixture returns 0 and prints `53.00`",
+    "`main([\"summary\", FILE, \"--month\", \"2026-10\"])` returns 0 and prints `12.50`",
+    "`main([\"summary\", FILE, \"--month\", \"2026-11\", \"--category\", \"food\"])` returns 0 and prints `13.00`",
+    "`main([\"summary\", FILE, \"--month\", \"2025-01\"])` (no matching rows) returns 0 and prints `0.00`",
+    "Without `--month`, existing behaviour doesn't change: `summary FILE` prints `65.50` and `--category food` prints `25.50`",
+    "`--month 2026-13`, `--month 2026-1`, `--month nov` and `--month 2026/11` each raise SystemExit with code 2, print nothing to stdout, and print a stderr message containing `--month` and `YYYY-MM`",
+    "`summarize(rows, month=\"2026-11\")` can be called directly and returns `Decimal(\"53.00\")`",
+    "New pytest tests cover every case above, and `uv run pytest -q` and `uv run ruff check .` both pass"
+  ],
+  "filesLikelyTouched": [
+    "src/expense/cli.py",
+    "tests/test_summary.py"
+  ],
+  "outOfScope": [
+    "Date ranges (--from/--to), whole-year filters or per-month breakdown output",
+    "Validating or reporting malformed `date` values in CSV rows (they simply won't match the month)",
+    "Changes to the CSV format or to `load_rows`"
+  ]
+}

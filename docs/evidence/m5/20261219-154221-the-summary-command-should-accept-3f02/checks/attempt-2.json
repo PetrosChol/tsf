@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "name": "tests",
+      "cmd": "uv run --frozen pytest -q",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 437,
+      "outputTail": "...........                                                              [100%]\n11 passed in 0.04s\n"
+    },
+    {
+      "name": "lint",
+      "cmd": "uv run --frozen ruff check .",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 28,
+      "outputTail": "All checks passed!\n"
+    },
+    {
+      "name": "changelog",
+      "cmd": "if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 25,
+      "outputTail": "changelog: ok\n"
+    }
+  ]
+}

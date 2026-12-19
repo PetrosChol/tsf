@@ -1,0 +1,32 @@
+{
+  "passed": false,
+  "results": [
+    {
+      "name": "tests",
+      "cmd": "uv run --frozen pytest -q",
+      "exitCode": 0,
+      "timedOut": false,
+      "passed": true,
+      "durationMs": 1671,
+      "outputTail": "...........                                                              [100%]\n11 passed in 0.10s\n"
+    },
+    {
+      "name": "lint",
+      "cmd": "uv run --frozen ruff check .",
+      "exitCode": 1,
+      "timedOut": false,
+      "passed": false,
+      "durationMs": 286,
+      "outputTail": "E501 Line too long (104 > 100)\n --> src/expense/cli.py:1:101\n  |\n1 | \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n  |                                                                                                     ^^^^\n2 |\n3 | from __future__ import annotations\n  |\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> src/expense/cli.py:3:1\n   |\n 1 |   \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n 2 |\n 3 | / from __future__ import annotations\n 4 | |\n 5 | | import argparse\n 6 | | import csv\n 7 | | import re\n 8 | | import sys\n 9 | | from datetime import datetime\n10 | | from collections.abc import Sequence\n11 | | from decimal import Decimal\n12 | | from pathlib import Path\n   | |________________________^\nhelp: Organize imports\n   |\n8  | import sys\n9  + from collections.abc import Sequence\n10 | from datetime import datetime\n   - from collections.abc import Sequence\n11 | from decimal import Decimal\n   |\n\nFound 2 errors.\n[*] 1 fixable with `--fix`.\n"
+    },
+    {
+      "name": "changelog",
+      "cmd": "if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi",
+      "exitCode": 1,
+      "timedOut": false,
+      "passed": false,
+      "durationMs": 23,
+      "outputTail": "changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\n"
+    }
+  ]
+}

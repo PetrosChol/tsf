@@ -1,0 +1,105 @@
+{
+  "name": "python-feature",
+  "version": 1,
+  "description": "Small, well-defined feature or bugfix tasks in a Python CLI repo.",
+  "models": {
+    "foreman": "opus",
+    "builder": "sonnet",
+    "repairer": "sonnet",
+    "reviewer": "sonnet",
+    "summarizer": "haiku",
+    "foremanFallback": "sonnet"
+  },
+  "limits": {
+    "repairAttempts": 3,
+    "questionRounds": 3,
+    "runBudgetUsd": 3,
+    "phases": {
+      "foreman": {
+        "maxTurns": 25,
+        "maxBudgetUsd": 0.8
+      },
+      "builder": {
+        "maxTurns": 60,
+        "maxBudgetUsd": 1.2
+      },
+      "repairer": {
+        "maxTurns": 30,
+        "maxBudgetUsd": 0.5
+      },
+      "reviewer": {
+        "maxTurns": 20,
+        "maxBudgetUsd": 0.4
+      },
+      "summarizer": {
+        "maxTurns": 3,
+        "maxBudgetUsd": 0.05
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "tests",
+      "cmd": "uv run --frozen pytest -q",
+      "timeoutSec": 300
+    },
+    {
+      "name": "lint",
+      "cmd": "uv run --frozen ruff check .",
+      "timeoutSec": 120
+    },
+    {
+      "name": "changelog",
+      "cmd": "if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi",
+      "timeoutSec": 30
+    }
+  ],
+  "checkEnv": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "setup": [
+    {
+      "name": "deps",
+      "cmd": "uv sync --frozen",
+      "timeoutSec": 300
+    }
+  ],
+  "tools": {
+    "bash": {
+      "allow": [
+        "uv run --frozen pytest",
+        "uv run --frozen ruff check",
+        "uv run --frozen ruff format",
+        "ls",
+        "git status",
+        "git diff"
+      ],
+      "ask": [
+        "uv add",
+        "uv remove"
+      ]
+    }
+  },
+  "sandbox": {
+    "allowWrite": [
+      "~/.cache/uv"
+    ],
+    "allowDomains": [
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  },
+  "diffGuard": {
+    "lockedPaths": [
+      ".github/**"
+    ],
+    "testPaths": [
+      "tests/**"
+    ],
+    "forbiddenAddedPatterns": [
+      "pytest.mark.skip",
+      "pytest.skip(",
+      "xfail"
+    ]
+  }
+}

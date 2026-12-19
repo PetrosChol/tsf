@@ -1,0 +1,15 @@
+{
+  "verdict": "pass",
+  "findings": [
+    {
+      "criterion": 7,
+      "severity": "note",
+      "detail": "CHANGELOG.md is a new file the plan didn't ask for. It's harmless, but it's scope creep. Consider dropping it or confirming it's wanted."
+    },
+    {
+      "criterion": 5,
+      "severity": "note",
+      "detail": "month_arg's regex and strptime check reject 2026-13, 2026-1, nov and 2026/11. argparse exits 2 with 'argument --month: invalid month ..., expected YYYY-MM' on stderr, so the message contains both '--month' and 'YYYY-MM'. Nothing goes to stdout."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+commit ae4c1d6bd5c45b5071bfa4f2eb626e61e731b7be
+Author: petroschol <petroschol123@gmail.com>
+Date:   Sat Dec 19 15:49:01 2026 +0100
+
+    Add --month YYYY-MM filter to the summary command
+    
+    tsf run 20261219-154221-the-summary-command-should-accept-3f02 (profile python-feature v1)
+    Approved-by: you via tsf console
+
+ CHANGELOG.md          |  5 +++++
+ src/expense/cli.py    | 30 +++++++++++++++++++++++++++---
+ tests/test_summary.py | 43 ++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 74 insertions(+), 4 deletions(-)

@@ -1,0 +1,129 @@
+{
+  "id": "20261219-154221-the-summary-command-should-accept-3f02",
+  "task": "The summary command should accept --month 2026-11 and only total that month.",
+  "repo": "~/code/expense-cli",
+  "profile": {
+    "name": "python-feature",
+    "version": 1
+  },
+  "baseSha": "fcce91287f95e133c4b68dea4f7ab18053cf3d4b",
+  "branch": "tsf/20261219-154221-the-summary-command-should-accept-3f02",
+  "worktree": "~/.tsf/worktrees/expense-cli-12a9ab5f/20261219-154221-the-summary-command-should-accept-3f02",
+  "createdAt": "2026-12-19T14:42:21.919Z",
+  "updatedAt": "2026-12-19T14:49:02.124Z",
+  "state": "committed",
+  "conversation": [
+    {
+      "from": "you",
+      "text": "The summary command should accept --month 2026-11 and only total that month.",
+      "at": "2026-12-19T14:42:21.919Z"
+    },
+    {
+      "from": "foreman",
+      "text": "Plan proposed: Add --month YYYY-MM filter to the summary command",
+      "at": "2026-12-19T14:42:39.933Z"
+    }
+  ],
+  "questionRounds": 0,
+  "checkAttempts": 2,
+  "repairAttempts": 1,
+  "sessions": {
+    "foreman": "4afeb210-dce6-402e-84e8-9d888c6e0fe9",
+    "builder": "93eff583-55f1-446b-a40a-52febd871cd6",
+    "repairer": "aa2b7e53-36e3-4fd5-bfb0-51c8126210ab",
+    "reviewer": "0a973440-15f4-45ee-a12f-84364200be08",
+    "summarizer": "a10aa6c4-d86c-4b80-84d6-c21f4b45ade2"
+  },
+  "usage": {
+    "totalUsd": 0.43888238,
+    "byRole": {
+      "foreman": 0.16445020000000002,
+      "builder": 0.14325789999999997,
+      "repairer": 0.0842491,
+      "reviewer": 0.04501549999999999,
+      "summarizer": 0.0019096800000000002
+    },
+    "byModel": {
+      "claude-haiku-5-5": {
+        "inputTokens": 13520,
+        "outputTokens": 592,
+        "cacheReadInputTokens": 658,
+        "cacheCreationInputTokens": 6531,
+        "costUsd": 0.00296078
+      },
+      "claude-opus-5-5": {
+        "inputTokens": 6,
+        "outputTokens": 1610,
+        "cacheReadInputTokens": 22922,
+        "cacheCreationInputTokens": 15938,
+        "costUsd": 0.1643124
+      },
+      "claude-sonnet-5-5": {
+        "inputTokens": 26,
+        "outputTokens": 5213,
+        "cacheReadInputTokens": 239552,
+        "cacheCreationInputTokens": 48868,
+        "costUsd": 0.2716092
+      }
+    },
+    "fake": false
+  },
+  "plan": {
+    "title": "Add --month YYYY-MM filter to the summary command",
+    "summary": "Add an optional `--month YYYY-MM` argument to the `summary` subparser in `src/expense/cli.py` (`build_parser`). Validate it with an argparse `type=` function that requires exactly the form `YYYY-MM` (4-digit year, month 01–12, e.g. via `datetime.strptime(value, \"%Y-%m\")` plus a regex `^\\d{4}-\\d{2}$` so `2026-1` is rejected) and raises `argparse.ArgumentTypeError` otherwise. argparse then exits with code 2 and prints the message on stderr, which matches the project's convention for usage errors. Extend `summarize(rows, category=None, month=None)` so that when `month` is set it skips rows whose `row[\"date\"][:7] != month`. The filter combines with `--category` using AND. Pass `args.month` through in `main`. Update the module docstring's usage line. Add tests in `tests/test_summary.py` that use the existing `expenses` fixture from `tests/conftest.py`. Its November rows are 8.25, 40.00 and 4.75, and its October row is 12.50.",
+    "acceptanceCriteria": [
+      "`main([\"summary\", FILE, \"--month\", \"2026-11\"])` with the conftest fixture returns 0 and prints `53.00`",
+      "`main([\"summary\", FILE, \"--month\", \"2026-10\"])` returns 0 and prints `12.50`",
+      "`main([\"summary\", FILE, \"--month\", \"2026-11\", \"--category\", \"food\"])` returns 0 and prints `13.00`",
+      "`main([\"summary\", FILE, \"--month\", \"2025-01\"])` (no matching rows) returns 0 and prints `0.00`",
+      "Without `--month`, existing behaviour doesn't change: `summary FILE` prints `65.50` and `--category food` prints `25.50`",
+      "`--month 2026-13`, `--month 2026-1`, `--month nov` and `--month 2026/11` each raise SystemExit with code 2, print nothing to stdout, and print a stderr message containing `--month` and `YYYY-MM`",
+      "`summarize(rows, month=\"2026-11\")` can be called directly and returns `Decimal(\"53.00\")`",
+      "New pytest tests cover every case above, and `uv run pytest -q` and `uv run ruff check .` both pass"
+    ],
+    "filesLikelyTouched": [
+      "src/expense/cli.py",
+      "tests/test_summary.py"
+    ],
+    "outOfScope": [
+      "Date ranges (--from/--to), whole-year filters or per-month breakdown output",
+      "Validating or reporting malformed `date` values in CSV rows (they simply won't match the month)",
+      "Changes to the CSV format or to `load_rows`"
+    ]
+  },
+  "planApproval": {
+    "actor": "you",
+    "via": "tsf console",
+    "at": "2026-12-19T14:42:53.345Z"
+  },
+  "setupDone": true,
+  "lastFailure": {
+    "source": "checks",
+    "summary": "2 of 3 checks failed: lint, changelog",
+    "detail": "### lint — `uv run --frozen ruff check .` → exit 1\nE501 Line too long (104 > 100)\n --> src/expense/cli.py:1:101\n  |\n1 | \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n  |                                                                                                     ^^^^\n2 |\n3 | from __future__ import annotations\n  |\n\nI001 [*] Import block is un-sorted or un-formatted\n  --> src/expense/cli.py:3:1\n   |\n 1 |   \"\"\"Command-line entry point: `python -m expense.cli summary FILE [--category CAT] [--month YYYY-MM]`.\"\"\"\n 2 |\n 3 | / from __future__ import annotations\n 4 | |\n 5 | | import argparse\n 6 | | import csv\n 7 | | import re\n 8 | | import sys\n 9 | | from datetime import datetime\n10 | | from collections.abc import Sequence\n11 | | from decimal import Decimal\n12 | | from pathlib import Path\n   | |________________________^\nhelp: Organize imports\n   |\n8  | import sys\n9  + from collections.abc import Sequence\n10 | from datetime import datetime\n   - from collections.abc import Sequence\n11 | from decimal import Decimal\n   |\n\nFound 2 errors.\n[*] 1 fixable with `--fix`.\n\n\n### changelog — `if git status --porcelain -- CHANGELOG.md | grep -q . && awk '/^## /{u = /^## Unreleased/} u && /^- /{f = 1} END {exit !f}' CHANGELOG.md; then echo \"changelog: ok\"; else echo \"changelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\"; exit 1; fi` → exit 1\nchangelog: this change has no entry in CHANGELOG.md. House rule: every change adds one line under '## Unreleased' (create CHANGELOG.md with that heading if it is missing), for example '- summary: new --flag option'.\n"
+  },
+  "review": {
+    "verdict": "pass",
+    "findings": [
+      {
+        "criterion": 7,
+        "severity": "note",
+        "detail": "CHANGELOG.md is a new file the plan didn't ask for. It's harmless, but it's scope creep. Consider dropping it or confirming it's wanted."
+      },
+      {
+        "criterion": 5,
+        "severity": "note",
+        "detail": "month_arg's regex and strptime check reject 2026-13, 2026-1, nov and 2026/11. argparse exits 2 with 'argument --month: invalid month ..., expected YYYY-MM' on stderr, so the message contains both '--month' and 'YYYY-MM'. Nothing goes to stdout."
+      }
+    ]
+  },
+  "diffHash": "f378b6d65a12f68730551d97ace6019e22b4fe4edc9d7477ae250e21b881efb0",
+  "narrative": "The run added an optional `--month YYYY-MM` filter to the `summary` command, validated with argparse and combined with `--category` using AND, plus tests. The first attempt failed the lint and changelog checks, and the second attempt passed all checks. Six tool calls were refused by the run's guard, which allows only a fixed list of commands for each role. The reviewer flagged the new `CHANGELOG.md` as scope creep that the plan did not ask for, so you need to decide whether to keep it or drop it.",
+  "landApproval": {
+    "actor": "you",
+    "via": "tsf console",
+    "diffHash": "f378b6d65a12f68730551d97ace6019e22b4fe4edc9d7477ae250e21b881efb0",
+    "at": "2026-12-19T14:49:01.539Z"
+  },
+  "commitSha": "ae4c1d6bd5c45b5071bfa4f2eb626e61e731b7be"
+}
