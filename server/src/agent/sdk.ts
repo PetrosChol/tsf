@@ -7,7 +7,7 @@
 // key left in your shell can never silently switch a run to API billing.
 import { accessSync, constants, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import {
   type CanUseTool,
   type HookCallback,
@@ -58,7 +58,9 @@ export function factorySettings() {
 }
 
 /** The command with its first word replaced by the absolute path found on `pathVar`
- *  (tsf's own PATH, the one checks use), or the command unchanged when the first word
+ *  (the PATH checks run with: tsf's scrubbed PATH plus the profile's `checkEnv`; relative
+ *  entries are ignored, so resolution never depends on tsf's cwd or on files an agent wrote
+ *  into the worktree), or the command unchanged when the first word
  *  already contains a "/", or is not found as an executable file on that PATH, or the path
  *  found contains a character outside [A-Za-z0-9_./+@:-] (it would need shell quoting; the
  *  first match is the one the shell would pick, so we do not fall through to a later entry).
@@ -70,7 +72,7 @@ export function absoluteProgram(command: string, pathVar: string | undefined): s
   const word = /^\S+/.exec(trimmed)?.[0];
   if (!word || !pathVar || word.includes("/")) return command;
   for (const dir of pathVar.split(":")) {
-    if (!dir) continue;
+    if (!dir || !isAbsolute(dir)) continue;
     const p = join(dir, word);
     try {
       accessSync(p, constants.X_OK);
@@ -91,7 +93,7 @@ export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: Abort
     const toolInput = (input.tool_input ?? {}) as Record<string, unknown>;
     let rewritten: string | undefined;
     if (input.tool_name === "Bash" && verdict.decision !== "deny" && typeof toolInput.command === "string") {
-      const r = absoluteProgram(toolInput.command, scrubbedEnv(process.env).PATH);
+      const r = absoluteProgram(toolInput.command, scrubbedEnv(process.env, policy.profile.checkEnv).PATH);
       if (r !== toolInput.command) rewritten = r;
     }
     req.onEvent?.("guard", {

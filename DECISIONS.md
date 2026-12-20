@@ -380,7 +380,11 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   agent's input; the guard decides on the original command; the sandbox is unchanged. If the found
   path would need shell quoting (a space or other special character, e.g. under `/mnt/c/Program
   Files`), the command is left unchanged. The CLAUDE_ENV_FILE preamble is removed. The sample's
-  CLAUDE.md now names the `--frozen` commands the allowlist accepts. To verify in the next real run:
+  CLAUDE.md now names the `--frozen` commands the allowlist accepts. The PATH is the checks' own:
+  tsf's scrubbed PATH plus the profile's `checkEnv`; relative PATH entries are ignored. The guard
+  event records the rewritten command (`rewritten`); `tool` and `tool_result` events keep the
+  agent's original text. To watch: a repo's own `.claude/settings.json` Bash rules may not match
+  the absolute path. To verify in the next real run:
   builder and repairer `tool_result` events for `uv run --frozen …` not failed, guard events carry
   `rewritten`. If uv still cannot run inside bubblewrap, ADR-001 falls back to option C.
 - Considered and set aside: a backend `run_check` tool for agents (ADR-001 option B). Checks run

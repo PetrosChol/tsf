@@ -1,6 +1,6 @@
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join, relative } from "node:path";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -12,6 +12,7 @@ const profile = {
   diffGuard: { lockedPaths: [], testPaths: [], forbiddenAddedPatterns: [] },
   tools: { bash: { allow: ["ls"], ask: ["uv add"] } },
   sandbox: { allowWrite: ["~/.cache/uv"], allowDomains: ["pypi.org"] },
+  checkEnv: {} as Record<string, string>,
 };
 const req = (role: Role, extra: Partial<AgentRequest> = {}): AgentRequest => ({
   role,
@@ -208,6 +209,43 @@ describe("M5 findings: the guard rewrites Bash to the program's absolute path", 
     }
   });
 
+  it("absoluteProgram does not fall through to a later entry when the first match needs quoting", () => {
+    const root = mkdtempSync(join(tmpdir(), "tsf-bin-"));
+    try {
+      const spaced = join(root, "with space");
+      const clean = join(root, "clean");
+      for (const d of [spaced, clean]) {
+        mkdirSync(d);
+        writeFileSync(join(d, "uv"), "#!/bin/sh\n");
+        chmodSync(join(d, "uv"), 0o755);
+      }
+      expect(absoluteProgram("uv run x", `${spaced}:${clean}`)).toBe("uv run x");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("absoluteProgram ignores relative PATH entries", () => {
+    const root = mkdtempSync(join(tmpdir(), "tsf-bin-"));
+    try {
+      const rel = join(root, "rel");
+      const abs = join(root, "abs");
+      mkdirSync(rel);
+      mkdirSync(abs);
+      for (const d of [rel, abs]) {
+        writeFileSync(join(d, "uv"), "#!/bin/sh\n");
+        chmodSync(join(d, "uv"), 0o755);
+      }
+      const relPath = relative(process.cwd(), rel);
+      expect(isAbsolute(relPath)).toBe(false);
+      expect(absoluteProgram("uv x", `relative-dir-that-does-not-matter:${abs}`)).toBe(`${abs}/uv x`);
+      expect(absoluteProgram("uv x", `${relPath}:${abs}`)).toBe(`${abs}/uv x`);
+      expect(absoluteProgram("uv x", relPath)).toBe("uv x");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   const callHook = (o: Options, tool_name: string, tool_input: Record<string, unknown>) =>
     o.hooks?.PreToolUse?.[0]?.hooks[0]?.(
       {
@@ -224,7 +262,7 @@ describe("M5 findings: the guard rewrites Bash to the program's absolute path", 
     );
   const uvProfile = {
     ...profile,
-    tools: { bash: { allow: ["uv run --frozen pytest"], ask: [] } },
+    tools: { bash: { allow: ["uv run --frozen pytest"], ask: [] as string[] } },
   };
 
   it("an allowed Bash command is rewritten via updatedInput and traced", async () => {
@@ -252,6 +290,53 @@ describe("M5 findings: the guard rewrites Bash to the program's absolute path", 
         });
         expect(input).toEqual({ command: "uv run --frozen pytest -q", description: "d" });
         expect(events[0]?.[1]).toMatchObject({ rewritten: want });
+      });
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
+  it("an ask-listed Bash command is rewritten and stays ask", async () => {
+    const savedPath = process.env.PATH;
+    try {
+      await withBin(async (bin, path) => {
+        process.env.PATH = path;
+        const askProfile = { ...uvProfile, tools: { bash: { allow: [], ask: ["uv add"] } } };
+        const o = buildOptions(
+          req("builder", { policy: { role: "builder", worktree: "/tmp/wt", profile: askProfile } }),
+          {},
+          new AbortController(),
+        );
+        const out = await callHook(o, "Bash", { command: "uv add x" });
+        expect(out).toMatchObject({
+          hookSpecificOutput: { permissionDecision: "ask", updatedInput: { command: `${bin}/uv add x` } },
+        });
+      });
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
+  it("the hook resolves on the checks' PATH: scrubbed PATH plus the profile's checkEnv", async () => {
+    const savedPath = process.env.PATH;
+    try {
+      await withBin(async (bin) => {
+        const elsewhere = mkdtempSync(join(tmpdir(), "tsf-empty-"));
+        try {
+          process.env.PATH = elsewhere;
+          const p = { ...uvProfile, checkEnv: { PATH: bin } };
+          const o = buildOptions(
+            req("builder", { policy: { role: "builder", worktree: "/tmp/wt", profile: p } }),
+            {},
+            new AbortController(),
+          );
+          const out = await callHook(o, "Bash", { command: "uv run --frozen pytest -q" });
+          expect(out).toMatchObject({
+            hookSpecificOutput: { updatedInput: { command: `${bin}/uv run --frozen pytest -q` } },
+          });
+        } finally {
+          rmSync(elsewhere, { recursive: true, force: true });
+        }
       });
     } finally {
       process.env.PATH = savedPath;

@@ -108,7 +108,7 @@ export interface AgentRequest {
 export interface RolePolicy {
   role: Role;
   worktree: string;
-  profile: Pick<import("./schemas.js").Profile, "diffGuard" | "tools" | "sandbox">;
+  profile: Pick<import("./schemas.js").Profile, "diffGuard" | "tools" | "sandbox" | "checkEnv">;
 }
 
 export interface RateLimit {
