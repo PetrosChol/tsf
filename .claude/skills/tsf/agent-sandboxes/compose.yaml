@@ -1,0 +1,29 @@
+# Copy to the project root as compose.tsf.yaml and run:
+#   docker compose -f compose.tsf.yaml up --build -d
+# TSF_PORT comes from .tsf/.env (written by /tsf init); provider keys come from .env.
+services:
+  factory:
+    build:
+      context: .
+      dockerfile: .claude/skills/tsf/agent-sandboxes/Dockerfile
+    env_file:
+      - .env          # provider keys (OPENROUTER_API_KEY=...)
+      - .tsf/.env     # TSF_PORT, TSF_TOKEN
+    volumes:
+      # The only part of the host the agent can see or change.
+      - .:/workspace
+      # Read-only analysis instead: mount the project read-only and the factory state read-write.
+      # - .:/workspace:ro
+      # - ./.tsf/data:/workspace/.tsf/data
+    ports:
+      # Host side is loopback only. Never change this to 0.0.0.0.
+      - "127.0.0.1:${TSF_PORT:-4910}:${TSF_PORT:-4910}"
+    restart: unless-stopped
+    init: true
+    cpus: 2
+    mem_limit: 2g
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

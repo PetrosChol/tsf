@@ -1,0 +1,213 @@
+Chapter 1: Small agent team philosophy
+0:000 secondsYour engineering work at your company isn't generic work. You're solving specific problems and specific problems
+0:077 secondsby definition require specialized solutions. When anyone can build anything with one prompt, raw model capability stops being your edge.
+0:1717 secondsPicture two agents on the same model. The new Fable 5.2 model, for example.
+0:2121 secondsThe first agent is generic. It has the default tools. You use it against every task and the context window is full of every problem you throw at it. The
+0:2929 secondssecond agent has focus tools, focus context, and a focus system prompt with all the rules, knowledge, and expertise from your engineering team baked into
+0:3737 secondsits core four. Spoiler, the focus agent wins every time, the same way a focused engineer wins. Despite popular belief,
+0:4545 secondsone super agent that does everything for you is not how you solve specialized problems on repeat around the clock at
+0:5252 secondsthe best performance, speed, cost, and security. So, how do you outperform a single generic agent? You're probably
+0:5959 secondsalready using sub agents and maybe you've experimented with agent swarms.
+1:041 minute, 4 seconds[music] These both have problems. Subent delegation is good, but its return for real engineering and product use cases
+1:111 minute, 11 secondsis limited. Agent swarms are incredibly powerful, but they have a huge coordination overhead. So, what's the sweet spot in between generalized sub
+1:201 minute, 20 secondsdelegation and massive agent swarms that spend more money than they make? The real multi- aent optimization is small
+1:271 minute, 27 secondsagent teams. A small team of specialists each owning one kind of work led by an orchestrator agent. This is focused specialized multi- aent orchestration.
+1:391 minute, 39 secondsWe'll start with an empty factory. Then we'll showcase a running factory with a real team working on your application around the clock with you near the loop
+1:481 minute, 48 secondsinstead of stuck in it. If you want to understand how a small team of specialized agents can solve your specific problems around the clock with
+1:571 minute, 57 secondsyou near the loop instead of in it, stick around and let's build small agent teams inside of your tiny software factory.
+Chapter 2: Model selection strategies
+2:102 minutes, 10 secondsQuick cut in here. Fable 5.2 just dropped and wow, it's another incredible leap forward that you, me, and most
+2:182 minutes, 18 secondsengineers don't need unless you're in one of these three buckets. First bucket is you're writing massive 500 line prompts, which are really specs or
+2:272 minutes, 27 secondsplans. The second use case, you're having Fable 5.2 hill climb against a verifiable result in an RSI loop, a
+2:342 minutes, 34 secondsrecursive self-improving loop, or you're in this third category. This is where things get really interesting for your software factories. If you need a
+2:422 minutes, 42 secondspowerful model that can orchestrate, communicate, and coordinate large bodies of work between agents, Fable 5.2 becomes a very, very attractive model.
+2:522 minutes, 52 secondsAnd Enthropic calls this out directly in their system card. If we search for multi- aent, I always search for this on
+2:592 minutes, 59 secondsevery system card drop. You can see it here. Thropic has been doing this for a while because they know the power of agent delegation and the power of small
+3:083 minutes, 8 secondsagent teams. Right here they have a five agent team. So this is very timely for the Chinese offer factory architecture we'll be talking about. But you can see
+3:153 minutes, 15 secondshere a single agent got the job done. It didn't perform as well and it took longer to get the job done. But if you can orchestrate sub Asian delegation and more importantly a small Asian team.
+3:263 minutes, 26 secondsThis is just a five Asian team. The results come much sooner much faster and they go higher. And so this trend is
+3:343 minutes, 34 secondsseen throughout the system card for Fable 5.2. If you're willing to spend the tokens and scale your compute to
+3:413 minutes, 41 secondsscale your impact, you can clearly see small five agent team outperforms not just a single agent but blasting out a
+3:483 minutes, 48 secondsbunch of async agents. This work has serious implications for your agentic engineering. This is one of the things
+3:553 minutes, 55 secondsthat caught my eye about Fable 5.2. The other thing is this. On artificial analysis, I have filtered to show all of
+4:034 minutes, 3 secondsthe Fable thinking levels. It's obviously very expensive. Even with the price reduction that they built in, this is now $8 per million in and 40 per
+4:114 minutes, 11 secondsmillion out. So again, still the most expensive model available. What I really like about this model isn't Fable in max mode. Again, most of us don't need Fable
+4:204 minutes, 20 secondsin Max mode. Opus 5.5, Astra, Soul, Deepseek. These are all good enough models. What I really like about Fable
+4:274 minutes, 27 seconds5.2 is this Fable 5.2 medium at $3.80 80 cents cost per intelligence index task.
+4:344 minutes, 34 secondsGuess where this sits on the intelligence index? It sits at 56 points. Okay, so this is really really incredible. It's not max mode that's
+4:424 minutes, 42 secondsmost impressive. It's medium mode. It's low mode, right? Look at where Fable Low is. It's 54 points of intelligence.
+4:494 minutes, 49 secondsAgain, like most of us do not need Fable 5.2. I was using Kimmy 3.1 Pro for some cyber security work because I was
+4:574 minutes, 57 secondsgetting limited by all these models above and I was having no problems at all. So, these are the two things I really like about the new Fable 5.2 drop. It's the multi- Asian
+5:055 minutes, 5 secondsorchestration capabilities where you use Fable 5.2 as an orchestrator and you put other state-of-the-art or workhorse models or even lightweight models below
+5:125 minutes, 12 secondsit. And it's the fact that you don't really need Fable in max mode or even X high or even high mode. You just need it in medium and even low and you're still
+5:215 minutes, 21 secondsgoing to come in at higher intelligence than 70% of all the other top models. Models will continue to improve.
+5:285 minutes, 28 secondsFixating on the model is wrong. As you can see, we have an abundance of intelligence to choose from. Everyone has access to Fable 5.2. Now, the model
+5:365 minutes, 36 secondsis not an edge. It's the system you put in place around your model that is the edge. Knowing what model to put in place at the right time is essential to
+5:445 minutes, 44 secondsmastering the core four context model prompt tools. But it is just one of four. So, when the next model drops, think of it as just a fourth of the
+5:525 minutes, 52 secondsstory that makes up your agent. For all the anthropic researchers and engineers watching, big shout out to you for continuing to ship the frontier and a
+6:006 minutesmassive congrats on the IPO. It's all very welld deserved. Now, let's shift our focus away from the models to the system around our models that give us a
+Chapter 3: Building the factory
+6:096 minutes, 9 secondsmassive advantage. No matter where you are on the timeline, no matter what intelligence you're using, [music] the system you build is how you specialize
+6:166 minutes, 16 secondsand deliver unique solutions to your customers. throughout Tiny Software Factories.
+6:266 minutes, 26 secondsWe'll continue to use our feature map to reveal the features inside the factory one at a time. This is our level three
+6:346 minutes, 34 secondssoftware factory out of four. And we have 13 powerful features to work through at this third level. Every feature sits on three dimensions:
+6:426 minutes, 42 secondseffort, value, and a third dimension of skill. The first and most important property of every single tiny software
+6:496 minutes, 49 secondsfactory is the empty factory. Every factory starts empty. Why? So you can customize it. This is liquid software.
+6:576 minutes, 57 secondsIt's designed for you to customize it.
+6:596 minutes, 59 secondsIt's designed to be reshaped to the problem you have. So let's roll right into our first feature that you can adapt and extend. It's none other than
+7:077 minutes, 7 secondssmall agent teams. We have several specialized durable agents inside a single factory each with their own core
+7:147 minutes, 14 seconds4 list and lane. One agent is not enough. If you've been working with agents, you understand this by now. Let me show you exactly what I mean and
+7:227 minutes, 22 secondsexactly how you can deploy this against any problem. So in the browser, we have a small agent team software factory. On the right, we have our agent chat as
+7:317 minutes, 31 secondsusual. And on the left, we have our list for our lead agent. We'll get to that in a moment. If we hit tilda, you'll see that we open up a small agent team
+7:407 minutes, 40 secondsselector. So here we have four agents, each with their own unique pages, each with their own unique list that they
+7:477 minutes, 47 secondsoperate on that they focus on. We can now select into them. So let's go into our second agent. And you can see we have switched to a brand new agent chat
+7:557 minutes, 55 secondsto brand new folks in the center and a brand new list on the left. Not only that, every single agent has their own set of settings, their own unique core
+8:038 minutes, 3 seconds4, context, model, prompt, tools. Here's all the tools this specialized agent has. This is of course our agents inside the empty factory. So they're just
+8:128 minutes, 12 secondstemplates. So we can hop into an agent and let's just start doing some ad hoc prompts to understand the system. So I'll say what's your focus? We're inside our member one agent here. I don't have
+8:208 minutes, 20 secondsa focus yet. I'm member one. A blank with no lane, no name, no mission set.
+8:258 minutes, 25 secondsWhat's your theme? KSF read. There we go. It's reading its settings. His theme is factory with a slight variation. And then we can ask something else. What's
+8:328 minutes, 32 secondsthe theme hotkey? asking random questions to get the ball rolling here.
+8:368 minutes, 36 secondsGreat. So, it knows the theme hotkey is H. If we hit H, we can of course see this as detailed in lesson one and two.
+8:428 minutes, 42 secondsThe Chinese software factory is designed to be customized not in just the problem it solves, but how you, the engineer, use it. The tools you use directly limit
+8:518 minutes, 51 secondsor unlimit what you believe is possible and what you can do. And so, our tool of course has very, very few limits.
+8:578 minutes, 57 secondsEverything is designed to be customizing. So, why is agent specialization so important? This means that every agent can be designed to solve a specific problem within a team
+9:069 minutes, 6 secondsdown to the tool prompt, harness, context, and of course the model. And we'll showcase this as we go from empty factory to running factory. I want you
+9:139 minutes, 13 secondsto think through what repeat problems you're facing that you could deploy a small specialized team of agents against. Because, as you know, for every agent you add, your focus fractures.
+9:239 minutes, 23 seconds[music] We can solve this with the team lead. We have a single interface to interact with all of our agents.
+Chapter 4: Orchestrating agent teams
+9:329 minutes, 32 secondsWe have a lead agent. This is your orchestrator. This is the single interface. You talk to this one agent and your team does the work. What is the
+9:419 minutes, 41 secondsspecialization of the lead agent? It's built with one purpose to manage your team on your behalf. Ping the team in
+9:499 minutes, 49 secondsone room. The lead agent is going to fire off its specialized set of tools.
+9:539 minutes, 53 secondsWe have a conversation with every single team member responding in a single chat room. So, all three agents responded.
+9:599 minutes, 59 secondsYou can see here we have our personal one-on-one conversation with our lead agent on the right. And then we have the conversation with all of our team
+10:0610 minutes, 6 secondsmembers in this new agent chat room that our primary agent created. Let's run another prompt. Ask them what their tools model and theme are. So you can
+10:1410 minutes, 14 secondssee another message by our lead. And then we can see the responses by our team members. They're all running workhorse A. As you can see, thinking
+10:2110 minutes, 21 secondshigh. There are all the tools. And then you can see the theme variant between each agent. Our lead agent or orchestrator agent has of course responded to us with a concise clear
+10:3010 minutes, 30 secondsanswer. We can now work through our lead agent to conduct work at scale across one to many agents. In our case here is
+10:3710 minutes, 37 secondsconducting work between our specialized agents. So I hope you can kind of see where this is going. We have a lead agent helping us communicate work across
+10:4610 minutes, 46 secondsmany agents. This reduces your cognitive overhead as you're scaling up your agents [music] and it's keeping your agents specialized. This is not ad hoc
+10:5410 minutes, 54 secondssub aent delegation. This is something much greater.
+Chapter 5: Agent chat room dynamics
+11:0111 minutes, 1 secondLet's continue to expand on this feature with agent chat rooms. This is really powerful. This is an advanced feature.
+11:0811 minutes, 8 secondsAs you can see here, it takes a large amount of effort to get this right, but the value here is incredible. So, what do agent chat rooms get you? They get
+11:1511 minutes, 15 secondsyou the most important key ingredient of a great working team. It's communication. It's no different for agents than it is with you and I.
+11:2411 minutes, 24 secondsCommunicating well is what the best teams do. And so with a conversational contract, our agents can communicate together and create conversations, each
+11:3311 minutes, 33 secondscontributing only what they need to to drive the result forward. And then of course, our lead orchestrates and leads the conversations where they need to go.
+11:4111 minutes, 41 secondsEvery application is a list of something. What's in your list? For the list of our lead agent, its primary focus is in managing the team. So it's
+11:4911 minutes, 49 secondsjust managing conversations. It's managing the communication. That's the purpose of our lead agent. So let's fire up some work. Ask each to create a
+11:5711 minutes, 57 secondsminimal client server DB architecture for a consumerfacing image generation platform as a page abstract. No exact
+12:0512 minutes, 5 secondstools. Open convo UI and keep convo open. My lead agent has been given a task and is going to delegate this work.
+12:1212 minutes, 12 secondsIf we open up our sidebar, we can see that a new conversation has been created. It's been focused and now we can focus in on just this conversation inside of our tiny software factory. You
+12:2112 minutes, 21 secondscan see here all the agents are currently working. We're getting results from every agent and they also come with this really interesting tag. This is a
+12:2912 minutes, 29 secondsreference to the item in their list. So if we click on this, we're going to jump right to a second agent's primary thing that they operate. In this case, again, this is our empty software factory. So
+12:3712 minutes, 37 secondsthis is just a generative UI page, just arbitrary HTML that they can render however they like. So we have a nice image platform architecture. We have the
+12:4612 minutes, 46 secondsclient API hits the database queuing platform to generate the image. Then we have object storage. Then we write back to the database and then it comes back to the UI classic exactly what you would
+12:5412 minutes, 54 secondsexpect for an application like this and we can see between all of our members who created the best version, who created the most interesting version.
+13:0213 minutes, 2 secondsThese are all the same models. So we can expect a similar result. Just like with the rest of our software factory, if we open up our settings, we can see that we
+13:0913 minutes, 9 secondshave our primary agent settings at the top and then we have this new team collaboration set. So if we go into collaboration, I can go ahead drop my name in here and have Dan. Hit save.
+13:1813 minutes, 18 secondsThis is how the team will now know me.
+13:2013 minutes, 20 secondsMyself, I have a unique ID which we can customize. And then we have the conversation. So all of our open and archived conversations. We can say
+13:2713 minutes, 27 secondsarchive our first convo. And our lead agent will archive that team ping conversation, but it'll always be available inside of our conversation
+13:3613 minutes, 36 secondssettings. But then we have a really really important section. We have the conversation prompt. And this dictates and sets the standard for how your team
+13:4513 minutes, 45 secondscommunicates together. And this is another great opportunity for me to really convey and express the importance of you being able to prompt engineer and
+13:5313 minutes, 53 secondsharness engineer systems that can outperform the out- of-the-box experience. This is a prime example of the model having very little impact
+14:0214 minutes, 2 secondshere. At a certain threshold, this is just you encoding the outcomes you're looking for via prompt engineering. Of course, from lesson one, lesson two,
+14:1014 minutes, 10 secondsthis is a concise expansion of the prompt section of the core 4 where you can see there's the core system prompt, there's the Asian identity system
+14:1914 minutes, 19 secondsprompt, and so we're appending the law for agent over and over across several different domains and agent harnesses that have their own unique tool set that
+14:2714 minutes, 27 secondswe want them to operate in. There you go. You can see there's the team tools with my name rendered out and this continues. It's a really important, you know, key setting. You can see some of
+14:3514 minutes, 35 secondsthe details here. You are a team member of there's the team name. Prefer short concise messages. Your handle is handle name. And you can see here we have our
+14:4314 minutes, 43 secondsrules for communicating. A message that mentions you, ask you to respond. Then you contribute from your lane. A message that mentions only others. Read it and stay quiet. So this is really important.
+14:5214 minutes, 52 secondsWe're creating the social contract for our agents and how they communicate. And so if I do something like this lead who has the best minimal design so far, I'm
+15:0015 minutesspecifically talking to the lead right now. And so no one else is going to respond here. And if we open up our Asian conversation here, you can see it just read every one of the team
+15:0815 minutes, 8 secondsdocuments and it's reporting member two narrowly. And so no one else responded there. This is an open chat room.
+15:1415 minutes, 14 secondsThey've all read the chat conversation room. And again, we have that page tagged there for quick navigation throughout our experience. And I just realized I spelled a Dan without the A.
+15:2315 minutes, 23 secondsLet's go ahead and save that. There we go. And so agents will only respond if they're referenced. And this is the social contract that we're creating in
+15:3015 minutes, 30 secondsthe conversation prompt. But every agent will still read the conversation so they know what's going on. We can see this.
+15:3615 minutes, 36 secondsWe don't need to guess. You don't need to trust me. We can just look. You can see here in the conversation for our member one agent. This is addressed to
+15:4315 minutes, 43 secondslead, not me. So I'm staying quiet and sending nothing. You can see it saying that. Of course, as you can see here, we have our tool summary from lesson two summarizing every tool call. So that
+15:5215 minutes, 52 secondsagain, we lower our cognitive overhead and we can focus on the most important thing, which is getting real work done, not reading tool traces. And we can see
+16:0016 minutesthis with our member two agent. Same deal. Here's its page. The engineer address lead. So I stayed quiet. And member three, same deal. This is a
+16:0816 minutes, 8 secondsreally, really powerful mechanism. We've created the social contract for our agents operating in a small agent team to work well together. This is just a
+16:1616 minutes, 16 secondssingle chat. We can do a lot more like this. I'll say create a chat with member two. Ask them to add more detail to the arch and start dialing in the exact
+16:2616 minutes, 26 secondstooling we'll use. And in PNS here, I'm going to say open source, tried and trueue tech only in their page. Have
+16:3316 minutes, 33 secondsthem consider how the agent team can be specialized across this project. So I'm going to fire this off and this is going
+16:4116 minutes, 41 secondsto create a agent chat room. It's just member two and the lead. We can click into it here. You can see the prompt. We can observe to measure to improve. It's
+16:4916 minutes, 49 secondsso important to have visibility. You don't want a bunch of random autonomous units running around your business causing havoc and you can't trace it.
+16:5616 minutes, 56 secondsSpeaking of tracing, we still have our tracing system that you can see here. We have our state-of-the-art S+ model and we have all the traces for every single
+17:0517 minutes, 5 secondsexecution run that we can observe, measure to improve the system. Agent 2 is in fact working. If we hop into its user interface, it is updating the page.
+17:1517 minutes, 15 secondsAnd so, we're just going to give it some more time to update. You can see it spent some time thinking about how to improve. Nice thinking block there. And now it's going to update. And we can
+17:2217 minutes, 22 secondsjump into this to see, you know, where it is right now. There it is. As you can see it generating very very cool bunch of HTML that neither you or I need to
+17:3017 minutes, 30 secondsspend our time looking at anymore because we've moved up the stack.
+17:3317 minutes, 33 secondsThere's the page update command coming in. There's the tool summary for the page. Expanded the tool architecture.
+17:3917 minutes, 39 secondsGreat. So now we can see what this looks like. You can see that they've responded to lead but we just need to focus in here. Good client. They want React. Uh should have said view fast API. Okay.
+17:4817 minutes, 48 secondsLooks good. Postgress looks good. Rabbit MQ. Okay. We'll accept that generator here. Object storage. So on and so forth. So we got more details here added as request. We got our endpoints.
+17:5817 minutes, 58 secondsThere's the API service. A little bit more documentation for this. So this is looking good. We're using multi- aent teams in this empty factory to plan some
+18:0618 minutes, 6 secondsupcoming work. Let's hop back to the lead agent. And you'll see something really powerful here. My agent has decisions for me to make. And so I'm going to kick this can down the road a
+18:1418 minutes, 14 secondslittle bit. Before we get to human near the loop controls, we need to talk about another really important feature. I'm just going to go ahead and hit X on
+18:2118 minutes, 21 secondsthese for now. And we'll circle back to these. Let's talk about what makes this all so powerful.
+Chapter 6: Lead agent configuration
+18:3018 minutes, 30 secondsThrough the lead agent, through the agent chat rooms, through these specialized agents, we have lead control. Again, our lead agent is the
+18:3718 minutes, 37 secondsone that's reducing our cognitive overhead. So, we can do more with specialized agents in less time with great performance. The lead's going to tune member settings. It can interrupt.
+18:4618 minutes, 46 secondsIt can steer. It can customize. The key here is that our lead never actually does the work because what is its work?
+18:5318 minutes, 53 secondsIts work is in fact managing the team truly managing and coordinating the team. By the way, you can also see a durable cron job running on repeat. The
+19:0119 minutes, 1 secondlead agent is catching up every single minute to make sure that it's not missing anything across the small agent team. Again, lesson two, lesson one stuff. But here, I'm going to write this prompt directly into the conversation.
+19:1119 minutes, 11 secondsAnd actually, I want to go to our global chat here. And I want to say this. So I'll say lead drive a three round discussion about the optimal factory
+19:1919 minutes, 19 secondsconfiguration settings each agent wants to prepare for building the minimal image generation platform. And so I'll
+19:2619 minutes, 26 secondsfire this off and now the lead is going to drive a three round discussion. So really powerful we can open up so we can see our lead agent thinking and kind of
+19:3419 minutes, 34 secondsgoing through the motions here. Your lead agent is helping you organize the communication between your agents that do the work. Okay. So there's that message. We're going to do three rounds
+19:4219 minutes, 42 secondsof debate. All right. So I'll just hold this to the bottom. This has very quickly gone far beyond the out- of-the-box agent experience. Here we have agents conversing together in
+19:5019 minutes, 50 secondsmultiple rounds, talking when they're referenced with proper communication boundaries. Every agent is giving its feedback on how we should organize the
+19:5919 minutes, 59 secondsfactory, their specific factory settings to set up for building this image generation application. You can see here all the conversation messages happening.
+20:0720 minutes, 7 secondsRound two, member three, there's the lead starting out round two. And there's the final round. Everyone's giving their one message each. This is going to be what they apply. So, make it complete
+20:1620 minutes, 16 secondsand exact. Settle these first. Every agent's going to respond with their requested changes. And so, at the bottom of this prompt, by the way, if we hit up
+20:2320 minutes, 23 secondshere, I said after the discussion ends, gather feedback. And then you can directly make the requested factory configuration settings that each agent
+20:3120 minutes, 31 secondswants. And this is our lead agent in full control over the factory. Anything you can do, anything you would do, your lead agent can do on your behalf. This
+20:4020 minutes, 40 secondsleads to this really important idea we've been stressing lesson after lesson of agentic access parody. A little bit more discussion going on here. Each one
+20:4820 minutes, 48 secondsof you claimed X high. And now look at this. The agent is having every agent update their own factory configuration.
+20:5520 minutes, 55 secondsReply with one line what you've applied and if everything else looks failed or wrong. Every agent is fully configured.
+21:0021 minutesIf we now go into the factory which again just a moment ago did not have any of these configurations. Let's go ahead and travel the configuration. We now
+21:0821 minutes, 8 secondshave an API keeper and you can see here right the agent has customized itself.
+21:1221 minutes, 12 secondsLet's go and open up all the view right we have the model context compact and so we can of course hit M to go to the model. We can see we're at X high on
+21:2021 minutes, 20 secondsworkhorse. Looks great. We can move to our next agent. This is our pipeline forge. We can see that it has the jobs navbar configuration. It has its context window here. Workhorse A. We can hit M.
+21:3121 minutes, 31 secondsWe can see it's on X high. So on and so forth. Here's our client QA agent. My agents kind of self-organized towards this configuration. This is still on
+21:3921 minutes, 39 secondsmedium. So, it decided that it did not need more intelligence. It actually downgraded to workhorse B. Very interesting context. It set itself to 200K. Prompt tools, so on and so forth.
+21:4821 minutes, 48 secondsWe just had our agents configure themselves because our lead agent has lead control and it can conduct orderly conversations. It can communicate. And
+21:5721 minutes, 57 secondsthis is the key advantage that your tiny software factory has. This level three factory is really stacking up every feature we've explored. We're
+22:0522 minutes, 5 secondsspecializing and then we're quickly operating over them via the single interface that is the lead agent. The conversation's there between every member to confirm. Let's talk about a
+22:1422 minutes, 14 secondsessential feature that sits at the [music] center of why the tiny software factory exists in the first place.
+Chapter 7: Human near-the-loop control
+22:2322 minutes, 23 secondsIt's of course this concept of human near the loop. So with cron with timers with triggers with the small agent team
+22:3122 minutes, 31 secondsyour factory can run and operate without you as you'll see in the running factory. But to do this is going to need a mechanism of approval feedback and
+22:4022 minutes, 40 secondsrejection. This is a requirement for moving near the loop because if you're stuck in the loop you drive everything.
+22:4522 minutes, 45 secondsYou are a requirement of the system and this is the big advantage that we have been pushing toward here. The big advantage that is unlocked when you have
+22:5322 minutes, 53 secondsa near loop system like the tiny software factory. Here's what we're going to do. Let's go back to our system. I'll talk directly to the lead again. Gather Rex from member 2 and
+23:0223 minutes, 2 secondspresent decisions we need to make against the architecture before I kind of blew past all those decisions that
+23:1023 minutes, 10 secondsneeded to be made. Now, we're going to address them. So, lead agent is going to work and it's going to communicate to our pipeline forge our second
+23:1723 minutes, 17 secondsspecialized agent. Here you can see it's thinking and it's going to put together decisions that need to be made for this architecture. So it's going to create a page for us looks like and you know this
+23:2623 minutes, 26 secondswhole time if we want to we can jump in to our specialized agent or we can just sit at the top level with our lead and just wait for a response wait for a result. So everything gets aggregated
+23:3523 minutes, 35 secondshere for you thanks to the tiny software factory architecture and we can always see exactly what our primary agent asked and I want to go ahead and expand the
+23:4423 minutes, 44 secondstool summarization here to show on a couple of lines just so we can see more of the details here. There it is. Lead agent is reading the result. represent
+23:5223 minutes, 52 secondsthe decisions. I'll make them now. And my agent is being smart cuz I dismissed them. It thinks that I don't want to receive them. I'm just going to go ahead and have it represent them here for us
+24:0124 minutes, 1 secondas if we were walking down that natural flow of when they originally presented.
+24:0424 minutes, 4 secondsThere we go. Team ask. And if we open up the chat, you can see here we have architectural decisions that need to be made. Now, if I click here, I can now
+24:1224 minutes, 12 secondsmake all these. You can see it's queuing up a bunch of team ask requests for me here. There we go. And now I can just kind of walk through the line. And you know, again, like everything I've been
+24:2024 minutes, 20 secondsdoing up to this point is just me messing around inside the loop, right?
+24:2324 minutes, 23 secondsI'm configuring the factory. That's the time to show up in the loop. You're building the system that builds the system. But after some point, this is what you're going to want. You're going to want your agents to operate for you.
+24:3224 minutes, 32 secondsAnd you'll see this in the running factory. It will be super clear to you.
+24:3524 minutes, 35 secondsBut here, you can see, you know, our agent is now prompting us. This is a simple questionnaire UI. You've likely seen these inside your running factory that works for you around the clock.
+24:4424 minutes, 44 secondsThis becomes really important and really compelling because imagine you're away you're working on a different system you're building product for your company and then you get a text message or you
+24:5224 minutes, 52 secondsget a Slack message whatever your messaging system says your specialized tiny software factory team messages you and then you sit down and you just look through you answer the questions they
+25:0025 minutesneed and so let's go and do that now so that they can be unblocked image model we'll go ahead and do self-hosted uh Docker Kubernetes I don't like either of
+25:0825 minutes, 8 secondsthese go raw many engineers would not like that decision but that's our decision we'll use Postgress as the cue Postgress can do everything. Fast API is
+25:1525 minutes, 15 secondsgood enough here. Self-host object storage. Use a managed service. We're going to self-host only. Where do you check content prompts and outputs? Let's see. Oh, I see. This is where we do our
+25:2425 minutes, 24 secondscontent moderation check. Is it the prompts and the outputs? Keep until user decides. That's fine. Start with these limit values. Yes, that's all good. So,
+25:3225 minutes, 32 secondsyou can see, you know, all my decisions being reprompted back into the system.
+25:3625 minutes, 36 secondsEverything is just natural language that's operating this all with specialized tools to solve the specific problem it needs to. You can imagine
+25:4325 minutes, 43 secondshere there is really no reason and this is going to be a really important concept in the running factory to have a bunch of these other tools.
+25:4925 minutes, 49 secondsSpecifically, does my lead agent need coding tools? No, it should not have them. It has its user preferences from lesson two. That's important. Does it need specialized sub agents? Probably
+25:5725 minutes, 57 secondsnot. Durable jobs is good. Classifier model, we could probably turn that off.
+26:0026 minutesSo, these are all customizations we can make at any point in time. So, we can just go ahead and edit these. Now, factory control, good. Team control, good. We can go ahead and disable the
+26:0926 minutes, 9 secondssub aents. So on and so forth. you [music] fully control the factory when your agents prompt you. This is the key feature that moves you from human in the
+26:1626 minutes, 16 secondsloop to human near the loop. And again, you'll see this in a more direct practical way when we fire up the running software factory. The value of
+26:2426 minutes, 24 secondsyour tiny software factory and your small agent team is when you take an empty factory and you give it a concrete purpose, a mission, a class of problems
+26:3226 minutes, 32 secondsto solve as a team around the clock with you near the loop instead of in it. That brings us to the critical moment where your empty factory becomes Nice.

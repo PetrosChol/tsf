@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shades: palettes from a mood</title>
+<style>
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #14151a; color: #e8e8ee; display: grid; place-items: center; min-height: 100vh; }
+  main { width: min(720px, 92vw); }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  p { color: #9a9aa8; margin: 0 0 20px; }
+  .moods, .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  button { font: inherit; color: inherit; background: #1f2028; border: 1px solid #33343f; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #8ab4ff; }
+  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); height: 180px; border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+  .swatches div { display: flex; align-items: flex-end; justify-content: center; padding: 8px; font: 12px ui-monospace, monospace; color: #000a; }
+  #note { min-height: 22px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Shades</h1>
+  <p>Pick a mood, get a five-colour palette, save or export it.</p>
+  <div class="moods" id="moods"></div>
+  <div class="swatches" id="swatches"></div>
+  <div class="actions">
+    <button id="again">Generate again</button>
+    <button id="save">Save</button>
+    <button data-format="css">Export CSS</button>
+    <button data-format="json">Export JSON</button>
+    <button id="signup">Create account</button>
+  </div>
+  <p id="note"></p>
+</main>
+<script>
+  const user = localStorage.shadesUser ?? (localStorage.shadesUser = "u" + Math.random().toString(36).slice(2, 8));
+  const moods = ["calm", "bold", "earthy", "neon", "mono"];
+  let mood = "calm";
+  let colors = [];
+  const track = (type, extra = {}) => fetch("/api/event", { method: "POST", body: JSON.stringify({ user, type, mood, ...extra }) });
+  const note = (text) => (document.getElementById("note").textContent = text);
+
+  async function generate() {
+    const res = await fetch(`/api/palette?mood=${mood}&seed=${Date.now()}`);
+    colors = (await res.json()).colors;
+    document.getElementById("swatches").innerHTML = colors.map((c) => `<div style="background:${c}">${c}</div>`).join("");
+    track("generate");
+  }
+
+  document.getElementById("moods").innerHTML = moods.map((m) => `<button data-mood="${m}" aria-pressed="${m === mood}">${m}</button>`).join("");
+  document.getElementById("moods").addEventListener("click", (e) => {
+    if (!e.target.dataset.mood) return;
+    mood = e.target.dataset.mood;
+    for (const b of document.querySelectorAll("[data-mood]")) b.setAttribute("aria-pressed", String(b.dataset.mood === mood));
+    generate();
+  });
+  document.getElementById("again").onclick = generate;
+  document.getElementById("save").onclick = () => { track("save"); note("Saved to your palettes."); };
+  document.getElementById("signup").onclick = () => { track("signup"); note("Account created."); };
+  for (const b of document.querySelectorAll("[data-format]")) {
+    b.onclick = () => {
+      const format = b.dataset.format;
+      const text = format === "css" ? colors.map((c, i) => `--shade-${i + 1}: ${c};`).join("\n") : JSON.stringify(colors);
+      navigator.clipboard?.writeText(text);
+      track("export", { format });
+      note(`Copied as ${format.toUpperCase()}.`);
+    };
+  }
+  track("visit");
+  generate();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "shades",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Mock product for Tiny Software Factory demos: palettes from a mood",
+  "scripts": {
+    "start": "node server.mjs",
+    "seed": "node scripts/seed.mjs"
+  }
+}

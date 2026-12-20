@@ -1,0 +1,229 @@
+{
+  "agent": {
+    "tier": "A",
+    "thinking": "high",
+    "busyMode": "steer",
+    "name": ""
+  },
+  "models": {
+    "fullNames": false,
+    "stack": {
+      "S+": {
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "label": "SOTA S+",
+        "context": 1000000,
+        "inPrice": 0,
+        "outPrice": 0
+      },
+      "S": {
+        "provider": "openrouter",
+        "model": "thinkingmachines/inkling-2-small:free",
+        "label": "SOTA S",
+        "context": 1048576,
+        "inPrice": 0,
+        "outPrice": 0
+      },
+      "A": {
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "label": "Workhorse A",
+        "context": 1000000,
+        "inPrice": 0,
+        "outPrice": 0
+      },
+      "B": {
+        "provider": "openrouter",
+        "model": "google/gemma-4-31b-it:free",
+        "label": "Workhorse B",
+        "context": 262144,
+        "inPrice": 0,
+        "outPrice": 0
+      },
+      "C": {
+        "provider": "openrouter",
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "label": "Lightweight C",
+        "context": 1000000,
+        "inPrice": 0,
+        "outPrice": 0
+      },
+      "D": {
+        "provider": "openrouter",
+        "model": "google/gemma-4-26b-a4b-it:free",
+        "label": "Lightweight D",
+        "context": 262144,
+        "inPrice": 0,
+        "outPrice": 0
+      }
+    },
+    "image": {
+      "provider": "openrouter",
+      "model": "google/gemma-4-31b-it:free"
+    }
+  },
+  "context": {
+    "backgroundAt": 200000,
+    "blockingAt": 502000,
+    "compaction": true,
+    "compactionTier": "B",
+    "keepRecentTokens": 20000
+  },
+  "prompt": {
+    "snippets": [
+      {
+        "id": "concise",
+        "name": "Short answers",
+        "text": "Keep replies short. Lead with the result; skip restating the request.",
+        "enabled": true
+      },
+      {
+        "id": "pages-first",
+        "name": "Show work on pages",
+        "text": "When an answer has structure (tables, comparisons, reports), build or update a page and give a one-line pointer in chat.",
+        "enabled": true
+      },
+      {
+        "id": "ask-before-spend",
+        "name": "Check before spending",
+        "text": "Before starting work that could cost more than a few cents or run longer than a few minutes, say what it will cost and wait for a yes.",
+        "enabled": false
+      }
+    ],
+    "custom": []
+  },
+  "tools": {
+    "disabled": [],
+    "view": "description",
+    "paramsFormat": "json"
+  },
+  "harness": {
+    "factory": {
+      "enabled": true
+    },
+    "coding-tools": {
+      "enabled": true
+    },
+    "pages": {
+      "enabled": true
+    },
+    "images": {
+      "enabled": true
+    },
+    "tsf": {
+      "enabled": true
+    },
+    "agent-identity": {
+      "enabled": true
+    },
+    "user-preferences": {
+      "enabled": true
+    },
+    "subagents": {
+      "enabled": true
+    },
+    "jobs": {
+      "enabled": true
+    },
+    "classifier": {
+      "enabled": true
+    },
+    "tool-summary": {
+      "enabled": true
+    }
+  },
+  "toolSummary": {
+    "enabled": true,
+    "every": 1,
+    "lines": 2,
+    "tier": "C",
+    "thinking": "low",
+    "prompt": "You write a status line about tool calls an agent just made, for an engineer glancing at a side panel.\nReply with a single line of 16 words or fewer, in the past tense, covering what the calls did and what came back or changed.\n\nRules:\n- Mention concrete things when they help: file names, page titles, commands, counts.\n- Any number you give has to be present in a result, copied exactly, with the meaning the result gives it.\n- For tables, row sets or truncated output, state what was requested and how many rows returned; skip the row contents.\n- Stick to what the calls show. Do not describe the engineer's actions or thoughts, and do not guess at reasons.\n- No calendar dates. Use relative wording such as \"yesterday\" or \"the last 30 days\".\n- Output only the line: no lead-in, no quotation marks, no \"The agent\", no separators such as | or --."
+  },
+  "subagents": {
+    "defaults": {
+      "tier": "A",
+      "thinking": "medium",
+      "budgetUsd": 0.25,
+      "minutes": 10,
+      "maxConcurrent": 4
+    }
+  },
+  "classifier": {
+    "tier": "D"
+  },
+  "pulse": {
+    "enabled": false,
+    "minutes": 30,
+    "prompt": "Pulse: a scheduled check-in, nobody is waiting for a reply.\nReview your mission, running jobs, cron results and anything left unfinished. If something useful can be moved forward within your limits, do it and note it on a page. If nothing needs doing, answer in one short line."
+  },
+  "theme": {
+    "active": "default"
+  },
+  "animations": {
+    "working": true,
+    "crownPulse": false
+  },
+  "navbars": {
+    "global": {
+      "side": "left",
+      "mode": "small",
+      "items": [
+        "status"
+      ]
+    },
+    "agent": {
+      "side": "left",
+      "mode": "small",
+      "items": []
+    }
+  },
+  "hotkeys": {
+    "panel-list": "[",
+    "panel-page": "\\",
+    "page-unfocus": "`",
+    "panel-agent": "]",
+    "agent-focus": "/",
+    "agent-stop": "mod+.",
+    "agent-busyMode": "b",
+    "settings-open": ",",
+    "settings-agent": "s",
+    "settings-context": "c",
+    "settings-model": "m",
+    "settings-prompt": "p",
+    "settings-tools": "t",
+    "settings-cron": "r",
+    "settings-jobs": "j",
+    "settings-subagents": "g",
+    "settings-preferences": "l",
+    "settings-toolSummary": "u",
+    "settings-pulse": "w",
+    "settings-traces": "o",
+    "settings-harness": "e",
+    "settings-theme": "h",
+    "settings-animations": "a",
+    "settings-navbars": "n",
+    "settings-hotkeys": "?"
+  },
+  "ui": {
+    "panels": {
+      "list": true,
+      "page": true,
+      "agent": true
+    }
+  },
+  "list": {
+    "domain": {
+      "singular": "page",
+      "plural": "Pages"
+    }
+  },
+  "limits": {
+    "maxSubagentBudgetUsd": 2,
+    "maxSubagentMinutes": 30,
+    "maxConcurrentSubagents": 8,
+    "maxJobBudgetUsd": 5,
+    "minCronMinutes": 1,
+    "maxDailySpendUsd": 25
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "tsf-factory",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Tiny Software Factory: tsf-server, tsf-client and the tsf CLI",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "start": "node server/main.ts",
+    "dev": "node --watch-path=server --watch-path=shared --watch-path=harness_engineering server/main.ts",
+    "dev:client": "vite --config client/vite.config.ts",
+    "build": "vite build --config client/vite.config.ts",
+    "tsf": "node cli/tsf.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test --test-concurrency=1 \"tests/unit/*.test.ts\" \"tests/integration/*.test.ts\"",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
+    "parity": "node --test tests/unit/parity.test.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

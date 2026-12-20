@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Tiny Software Factory
+node_modules/
+.tsf/.env
+.tsf/data/
+.tsf/client/dist/
+.tsf/tests/e2e/results/
+examples/shades/data/
