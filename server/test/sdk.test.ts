@@ -195,6 +195,19 @@ describe("M5 findings: the guard rewrites Bash to the program's absolute path", 
     });
   });
 
+  it("absoluteProgram leaves the command alone when the found path needs shell quoting", async () => {
+    const root = mkdtempSync(join(tmpdir(), "tsf-bin-"));
+    try {
+      const dir = join(root, "Program Files");
+      mkdirSync(dir);
+      writeFileSync(join(dir, "uv"), "#!/bin/sh\n");
+      chmodSync(join(dir, "uv"), 0o755);
+      expect(absoluteProgram("uv run x", dir)).toBe("uv run x");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   const callHook = (o: Options, tool_name: string, tool_input: Record<string, unknown>) =>
     o.hooks?.PreToolUse?.[0]?.hooks[0]?.(
       {

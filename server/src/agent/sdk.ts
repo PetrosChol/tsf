@@ -59,7 +59,9 @@ export function factorySettings() {
 
 /** The command with its first word replaced by the absolute path found on `pathVar`
  *  (tsf's own PATH, the one checks use), or the command unchanged when the first word
- *  already contains a "/", or is not found as an executable file on that PATH.
+ *  already contains a "/", or is not found as an executable file on that PATH, or the path
+ *  found contains a character outside [A-Za-z0-9_./+@:-] (it would need shell quoting; the
+ *  first match is the one the shell would pick, so we do not fall through to a later entry).
  *  M5: the agents' Bash could not find `uv` (exit 127) while tsf's checks could, and setting
  *  CLAUDE_ENV_FILE did not fix it in the verification run. The guard hook rewrites the program
  *  instead (PreToolUse `updatedInput`), so the shell's own PATH no longer matters. */
@@ -72,7 +74,8 @@ export function absoluteProgram(command: string, pathVar: string | undefined): s
     const p = join(dir, word);
     try {
       accessSync(p, constants.X_OK);
-      if (statSync(p).isFile()) return p + trimmed.slice(word.length);
+      if (statSync(p).isFile())
+        return /^[A-Za-z0-9_./+@:-]+$/.test(p) ? p + trimmed.slice(word.length) : command;
     } catch {
       // not here; keep looking
     }
