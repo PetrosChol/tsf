@@ -1,7 +1,7 @@
 # DECISIONS
 
 Running log of decisions and assumptions for the tiny software factory (`tsf`).
-Status: **Phase 2 — M5 proven; verification run done ($0.25): P-007 confirmed, agents' `uv` PATH still broken (F-026). Console restyled (D-071).**
+Status: **Phase 2 — M5 proven; verification run done ($0.25): P-007 confirmed, agents' `uv` PATH still broken (F-026). Console restyled (D-071). D-072 replaces D-064. Waiting for your next verification run on WSL.**
 
 Format: `D-NNN` decided · `A-NNN` assumption (to confirm/verify) · `Q-NNN` open question.
 
@@ -370,3 +370,19 @@ for Q-012..Q-016 accepted. Recorded as decided; to be confirmed at the Phase 0 g
   repairer again got `uv: command not found` (exit 127). Cause still unknown; P-008's trace of the
   Bash results is the data to find it.
 
+## After the verification run (2026-12-20)
+
+- F-027 Follows F-026: all 4 agent Bash calls in that run failed the same way. The Agent SDK docs
+  describe CLAUDE_ENV_FILE only next to SessionStart hooks, not as a variable a caller sets.
+- D-072 (supersedes D-064; ADR-001 option A) When the guard allows or asks for a Bash command, it
+  rewrites the first word to the absolute path found on tsf's own PATH (the checks' PATH) through
+  PreToolUse `updatedInput`, documented in the Agent SDK hooks guide. The path never comes from the
+  agent's input; the guard decides on the original command; the sandbox is unchanged. If the found
+  path would need shell quoting (a space or other special character, e.g. under `/mnt/c/Program
+  Files`), the command is left unchanged. The CLAUDE_ENV_FILE preamble is removed. The sample's
+  CLAUDE.md now names the `--frozen` commands the allowlist accepts. To verify in the next real run:
+  builder and repairer `tool_result` events for `uv run --frozen …` not failed, guard events carry
+  `rewritten`. If uv still cannot run inside bubblewrap, ADR-001 falls back to option C.
+- Considered and set aside: a backend `run_check` tool for agents (ADR-001 option B). Checks run
+  unsandboxed (`checks.ts`), so it would give an agent an unsandboxed edit-and-run loop. Only with a
+  sandboxed handler.
