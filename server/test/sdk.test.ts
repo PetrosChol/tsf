@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Options, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildOptions, envPreamble, jsonSchema, resultTail, SdkAgent } from "../src/agent/sdk.js";
-import { scrubbedEnv } from "../src/core/env.js";
+import { absoluteProgram, buildOptions, jsonSchema, resultTail, SdkAgent } from "../src/agent/sdk.js";
 import { ForemanOutputSchema, ReviewSchema } from "../src/core/schemas.js";
 import type { AgentRequest, Role } from "../src/core/types.js";
 
@@ -157,26 +157,113 @@ describe("M5 findings: connectors and the agents' PATH", () => {
     expect(o.strictMcpConfig).toBe(true);
     expect(o.settings).toMatchObject({ disableClaudeAiConnectors: true });
   });
-  it("the preamble sets the checks' PATH exactly, even with odd characters", () => {
-    const path = "/home/u/.local/bin:/opt/it's here:/usr/bin";
-    const out = execFileSync("bash", ["-c", `${envPreamble({ PATH: path })}printf %s "$PATH"`], {
-      encoding: "utf8",
-    });
-    expect(out).toBe(path);
+  it("builder and reviewer get no CLAUDE_ENV_FILE", () => {
+    for (const role of ["builder", "reviewer"] as const) {
+      const o = buildOptions(req(role), {}, new AbortController());
+      expect(o.env).not.toHaveProperty("CLAUDE_ENV_FILE");
+    }
   });
-  it("Bash roles get CLAUDE_ENV_FILE for the call only; read-only roles get none", async () => {
-    let seen: { file?: string; body?: string } = {};
-    const query = async function* ({ options }: { prompt: string; options: Options }) {
-      const file = options.env?.CLAUDE_ENV_FILE;
-      seen = { file, body: file ? readFileSync(file, "utf8") : undefined };
-      yield result();
-    };
-    await new SdkAgent({ query }).call(req("builder"));
-    expect(seen.body).toBe(envPreamble(scrubbedEnv(process.env)));
-    expect(seen.body).toContain("export PATH=");
-    expect(existsSync(seen.file ?? "")).toBe(false); // removed after the call
-    await new SdkAgent({ query }).call(req("reviewer"));
-    expect(seen.file).toBeUndefined();
+});
+
+describe("M5 findings: the guard rewrites Bash to the program's absolute path", () => {
+  async function withBin(fn: (bin: string, path: string) => unknown): Promise<void> {
+    const root = mkdtempSync(join(tmpdir(), "tsf-bin-"));
+    const bin = join(root, "bin");
+    const empty = join(root, "empty");
+    mkdirSync(bin);
+    mkdirSync(empty);
+    writeFileSync(join(bin, "uv"), "#!/bin/sh\n");
+    chmodSync(join(bin, "uv"), 0o755);
+    writeFileSync(join(bin, "ruff"), "#!/bin/sh\n");
+    chmodSync(join(bin, "ruff"), 0o644);
+    try {
+      await fn(bin, `${empty}:${bin}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
+  it("absoluteProgram resolves the first word on PATH and leaves everything else alone", async () => {
+    await withBin((bin, path) => {
+      expect(absoluteProgram("uv run --frozen pytest -q", path)).toBe(`${bin}/uv run --frozen pytest -q`);
+      expect(absoluteProgram("uv  run   x", path)).toBe(`${bin}/uv  run   x`);
+      expect(absoluteProgram("ruff check", path)).toBe("ruff check"); // not executable
+      expect(absoluteProgram("nothere x", path)).toBe("nothere x");
+      expect(absoluteProgram("/usr/bin/env x", path)).toBe("/usr/bin/env x");
+      expect(absoluteProgram("./uv x", path)).toBe("./uv x");
+      expect(absoluteProgram("uv x", undefined)).toBe("uv x");
+    });
+  });
+
+  const callHook = (o: Options, tool_name: string, tool_input: Record<string, unknown>) =>
+    o.hooks?.PreToolUse?.[0]?.hooks[0]?.(
+      {
+        hook_event_name: "PreToolUse",
+        tool_name,
+        tool_input,
+        tool_use_id: "t",
+        session_id: "s",
+        transcript_path: "",
+        cwd: "/tmp/wt",
+      } as never,
+      "t",
+      { signal: new AbortController().signal },
+    );
+  const uvProfile = {
+    ...profile,
+    tools: { bash: { allow: ["uv run --frozen pytest"], ask: [] } },
+  };
+
+  it("an allowed Bash command is rewritten via updatedInput and traced", async () => {
+    const savedPath = process.env.PATH;
+    try {
+      await withBin(async (bin, path) => {
+        process.env.PATH = path;
+        const events: [string, Record<string, unknown>][] = [];
+        const o = buildOptions(
+          req("builder", {
+            policy: { role: "builder", worktree: "/tmp/wt", profile: uvProfile },
+            onEvent: (k, d) => events.push([k, d]),
+          }),
+          {},
+          new AbortController(),
+        );
+        const input = { command: "uv run --frozen pytest -q", description: "d" };
+        const out = await callHook(o, "Bash", input);
+        const want = `${bin}/uv run --frozen pytest -q`;
+        expect(out).toMatchObject({
+          hookSpecificOutput: {
+            permissionDecision: "allow",
+            updatedInput: { command: want, description: "d" },
+          },
+        });
+        expect(input).toEqual({ command: "uv run --frozen pytest -q", description: "d" });
+        expect(events[0]?.[1]).toMatchObject({ rewritten: want });
+      });
+    } finally {
+      process.env.PATH = savedPath;
+    }
+  });
+
+  it("a denied Bash command and a non-Bash tool get no updatedInput", async () => {
+    const savedPath = process.env.PATH;
+    try {
+      await withBin(async (_bin, path) => {
+        process.env.PATH = path;
+        const o = buildOptions(
+          req("builder", { policy: { role: "builder", worktree: "/tmp/wt", profile: uvProfile } }),
+          {},
+          new AbortController(),
+        );
+        const denied = await callHook(o, "Bash", { command: "curl x" });
+        expect(denied).toMatchObject({ hookSpecificOutput: { permissionDecision: "deny" } });
+        expect(JSON.stringify(denied)).not.toContain("updatedInput");
+        const read = await callHook(o, "Read", { file_path: "/tmp/wt/a.py" });
+        expect(JSON.stringify(read)).not.toContain("updatedInput");
+      });
+    } finally {
+      process.env.PATH = savedPath;
+    }
   });
 });
 

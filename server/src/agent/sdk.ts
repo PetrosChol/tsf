@@ -5,8 +5,8 @@
 // Auth: nothing here reads, stores or forwards credentials. The bundled Claude Code binary
 // uses your own `claude` login (~/.claude). ANTHROPIC_API_KEY is scrubbed on purpose, so a
 // key left in your shell can never silently switch a run to API billing.
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, tmpdir } from "node:os";
+import { accessSync, constants, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   type CanUseTool,
@@ -57,34 +57,53 @@ export function factorySettings() {
   };
 }
 
-/** Bash preamble for CLAUDE_ENV_FILE: the agents' shell gets the same PATH as tsf's own checks.
- *  In M5 the builder's Bash could not find `uv` (exit 127) while the checks could. */
-export function envPreamble(env: Record<string, string>): string {
-  const q = (v: string) => `'${v.replaceAll("'", `'\\''`)}'`;
-  return env.PATH ? `export PATH=${q(env.PATH)}\n` : "";
+/** The command with its first word replaced by the absolute path found on `pathVar`
+ *  (tsf's own PATH, the one checks use), or the command unchanged when the first word
+ *  already contains a "/", or is not found as an executable file on that PATH.
+ *  M5: the agents' Bash could not find `uv` (exit 127) while tsf's checks could, and setting
+ *  CLAUDE_ENV_FILE did not fix it in the verification run. The guard hook rewrites the program
+ *  instead (PreToolUse `updatedInput`), so the shell's own PATH no longer matters. */
+export function absoluteProgram(command: string, pathVar: string | undefined): string {
+  const trimmed = command.trimStart();
+  const word = /^\S+/.exec(trimmed)?.[0];
+  if (!word || !pathVar || word.includes("/")) return command;
+  for (const dir of pathVar.split(":")) {
+    if (!dir) continue;
+    const p = join(dir, word);
+    try {
+      accessSync(p, constants.X_OK);
+      if (statSync(p).isFile()) return p + trimmed.slice(word.length);
+    } catch {
+      // not here; keep looking
+    }
+  }
+  return command;
 }
 
-export function buildOptions(
-  req: AgentRequest,
-  o: SdkAgentOptions,
-  abort: AbortController,
-  envFile?: string,
-): Options {
+export function buildOptions(req: AgentRequest, o: SdkAgentOptions, abort: AbortController): Options {
   const { policy } = req;
   const guard: HookCallback = async (input) => {
     if (input.hook_event_name !== "PreToolUse") return {};
     const verdict = decide(policy, input.tool_name, (input.tool_input ?? {}) as Record<string, unknown>);
+    const toolInput = (input.tool_input ?? {}) as Record<string, unknown>;
+    let rewritten: string | undefined;
+    if (input.tool_name === "Bash" && verdict.decision !== "deny" && typeof toolInput.command === "string") {
+      const r = absoluteProgram(toolInput.command, scrubbedEnv(process.env).PATH);
+      if (r !== toolInput.command) rewritten = r;
+    }
     req.onEvent?.("guard", {
       tool: input.tool_name,
       decision: verdict.decision,
       reason: "reason" in verdict ? verdict.reason : undefined,
       input: summarize(input.tool_input),
+      ...(rewritten !== undefined ? { rewritten } : {}),
     });
     return {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
         permissionDecision: verdict.decision,
         ...("reason" in verdict ? { permissionDecisionReason: verdict.reason } : {}),
+        ...(rewritten !== undefined ? { updatedInput: { ...toolInput, command: rewritten } } : {}),
       },
     };
   };
@@ -145,10 +164,7 @@ export function buildOptions(
           },
         }
       : {}),
-    env: scrubbedEnv(process.env, {
-      CLAUDE_AGENT_SDK_CLIENT_APP: "tsf/0.1",
-      ...(envFile ? { CLAUDE_ENV_FILE: envFile } : {}),
-    }),
+    env: scrubbedEnv(process.env, { CLAUDE_AGENT_SDK_CLIENT_APP: "tsf/0.1" }),
     mcpServers: {},
     strictMcpConfig: true, // no .mcp.json, user or plugin servers either
     ...(req.outputSchema
@@ -258,12 +274,8 @@ export class SdkAgent implements Agent {
     let lastText = "";
     let apiError: string | undefined; // the CLI's error kind, e.g. authentication_failed
     const bashCalls = new Map<string, string>(); // tool_use id → command
-    const usesBash = ROLE_TOOLS[req.role].includes("Bash");
-    const envDir = usesBash ? mkdtempSync(join(tmpdir(), "tsf-env-")) : undefined;
-    const envFile = envDir ? join(envDir, "env.sh") : undefined;
-    if (envFile) writeFileSync(envFile, envPreamble(scrubbedEnv(process.env)), { mode: 0o600 });
     try {
-      for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort, envFile) })) {
+      for await (const m of run({ prompt: req.prompt, options: buildOptions(req, this.o, abort) })) {
         if ("session_id" in m && m.session_id) sessionId = m.session_id;
         switch (m.type) {
           case "system":
@@ -386,7 +398,6 @@ export class SdkAgent implements Agent {
       };
     } finally {
       if (this.current === abort) this.current = undefined;
-      if (envDir) rmSync(envDir, { recursive: true, force: true });
     }
   }
 }
